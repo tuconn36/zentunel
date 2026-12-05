@@ -245,7 +245,7 @@ export default {
     ticketSupport: 'Поддержка через тикеты',
     Instruct: 'Руководство',
     guideModalTitle: 'Руководство пользователя',
-    guideModalDescription: 'Активируйте тарифный план 4G и VPN. Просто, автоматически и безопасно.',
+    guideModalDescription: 'Узнайте, как легко и быстро пользоваться тарифом 4G и VPN.',
     guideModalStart: 'Начать сейчас',
     documentation: 'Документация',
     pendingItems: 'Ожидающие элементы',

@@ -245,7 +245,7 @@ export default {
     ticketSupport: '티켓 지원',
     Instruct: '이용 안내',
     guideModalTitle: '사용 안내',
-    guideModalDescription: '4G 요금제와 VPN을 활성화하세요. 간편하고 자동화되어 있으며 안전합니다.',
+    guideModalDescription: '4G 요금제와 VPN을 쉽고 빠르게 이용하는 방법을 알아보세요.',
     guideModalStart: '지금 시작하기',
     documentation: '사용 문서',
     pendingItems: '처리 대기 항목',
@@ -253,7 +253,7 @@ export default {
     pendingTickets: '답변 대기 티켓',
     pendingInvites: '관리자 처리 대기 커미션',
     officialClients: '공식 클라이언트',
-    deviceLimit: '온라인 기기',
+    deviceLimit: '기기 수 제한',
     unlimited: '무제한',
     nextResetTime: '다음 초기화 시간',
     

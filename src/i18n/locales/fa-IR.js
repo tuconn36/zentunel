@@ -245,7 +245,7 @@ export default {
     ticketSupport: 'پشتیبانی تیکت',
     Instruct: 'راهنما',
     guideModalTitle: 'راهنمای استفاده',
-    guideModalDescription: 'بسته 4G و VPN را فعال کنید. ساده، خودکار و امن.',
+    guideModalDescription: 'با روش استفاده آسان و سریع از بسته 4G و VPN آشنا شوید.',
     guideModalStart: 'همین حالا شروع کنید',
     documentation: 'مستندات استفاده',
     pendingItems: 'موارد در حال پردازش',
@@ -253,7 +253,7 @@ export default {
     pendingTickets: 'تیکت های در حال پاسخ',
     pendingInvites: 'دعوت های در حال پردازش توسط مدیر',
     officialClients: 'کلاینت های رسمی',
-    deviceLimit: 'دستگاه های آنلاین',
+    deviceLimit: 'محدودیت دستگاه‌ها',
     unlimited: 'نامحدود',
     nextResetTime: 'زمان بازنشانی بعدی',
     

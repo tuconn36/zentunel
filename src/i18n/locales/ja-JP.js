@@ -245,7 +245,7 @@ export default {
     ticketSupport: 'チケットサポート',
     Instruct: 'ガイド',
     guideModalTitle: 'ご利用ガイド',
-    guideModalDescription: '4GプランとVPNを有効化。簡単・自動・安全。',
+    guideModalDescription: '4GプランとVPNを簡単・スムーズに使う方法をご案内します。',
     guideModalStart: '今すぐ始める',
     documentation: '使用ドキュメント',
     pendingItems: '保留中の項目',
@@ -253,7 +253,7 @@ export default {
     pendingTickets: '未返信チケット',
     pendingInvites: '管理者対応待ちのコミッション',
     officialClients: '公式クライアント',
-    deviceLimit: 'オンライン機器',
+    deviceLimit: 'デバイス数の上限',
     unlimited: '無制限',
     nextResetTime: '次回リセット時間',
     

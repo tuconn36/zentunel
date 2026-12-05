@@ -248,7 +248,7 @@ export default {
         ticketSupport: 'Ticket Support',
         Instruct: 'Guide',
         guideModalTitle: 'User Guide',
-        guideModalDescription: 'Activate your 4G plan and VPN. Simple, automatic and secure.',
+        guideModalDescription: 'Discover how to use your 4G plan and VPN quickly and easily.',
         guideModalStart: 'Get Started Now',
         documentation: 'Documentation',
         pendingItems: 'Pending Items',
@@ -256,7 +256,7 @@ export default {
         pendingTickets: 'Pending Tickets',
         pendingInvites: 'Pending Commissions',
         officialClients: 'Official Clients',
-        deviceLimit: 'Online Devices',
+        deviceLimit: 'Device Limit',
         unlimited: 'Unlimited',
         nextResetTime: 'Next Reset Time',
 

@@ -248,7 +248,7 @@ export default {
         ticketSupport: '工单支持',
         Instruct: '使用指南',
         guideModalTitle: '使用指南',
-        guideModalDescription: '激活 4G 套餐和 VPN。简单、自动且安全。',
+        guideModalDescription: '了解如何简单快捷地使用 4G 套餐和 VPN。',
         guideModalStart: '立即开始',
         documentation: '使用文档',
         pendingItems: '待处理事项',
@@ -256,7 +256,7 @@ export default {
         pendingTickets: '待回复工单',
         pendingInvites: '待管理员处理佣金',
         officialClients: '官方客户端',
-        deviceLimit: '在线设备',
+        deviceLimit: '设备限制',
         unlimited: '不限制',
         nextResetTime: '下次重置时间',
 

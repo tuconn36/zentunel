@@ -245,7 +245,7 @@ export default {
     ticketSupport: '工單支援',
     Instruct: '使用指南',
     guideModalTitle: '使用指南',
-    guideModalDescription: '啟用 4G 套餐與 VPN。簡單、自動且安全。',
+    guideModalDescription: '了解如何輕鬆快速地使用 4G 套餐與 VPN。',
     guideModalStart: '立即開始',
     documentation: '使用文件',
     pendingItems: '待處理事項',
@@ -253,7 +253,7 @@ export default {
     pendingTickets: '待回覆工單',
     pendingInvites: '待管理員處理佣金',
     officialClients: '官方客戶端',
-    deviceLimit: '線上設備',
+    deviceLimit: '裝置限制',
     unlimited: '不限制',
     nextResetTime: '下次重設時間',
     

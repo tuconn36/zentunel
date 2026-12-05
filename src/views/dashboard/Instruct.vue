@@ -41,7 +41,10 @@
           <h2 :id="titleId" class="guide-modal__title">{{ $t('dashboard.guideModalTitle') }}</h2>
           <p :id="descriptionId" class="guide-modal__description">{{ $t('dashboard.guideModalDescription') }}</p>
           <button ref="startButton" type="button" class="guide-modal__start" @click="$emit('start')">
-            {{ $t('dashboard.guideModalStart') }}
+            <span>{{ $t('dashboard.guideModalStart') }}</span>
+            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M5 12h14M13 6l6 6-6 6" />
+            </svg>
           </button>
         </div>
       </div>
@@ -131,24 +134,27 @@ export default {
   display: flex;
   align-items: center;
   justify-content: center;
+  box-sizing: border-box;
   padding: 20px;
-  background: rgba(5, 10, 20, 0.66);
-  -webkit-backdrop-filter: blur(6px);
-  backdrop-filter: blur(6px);
+  background: rgba(4, 9, 20, 0.68);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
 }
 
 .guide-modal {
+  position: relative;
+  isolation: isolate;
   box-sizing: border-box;
   width: 100%;
-  max-width: 640px;
-  min-height: 474px;
+  max-width: 560px;
   max-height: 100%;
-  overflow-y: auto;
-  padding: 18px 28px 36px;
+  overflow: auto;
+  padding: 18px 26px 48px;
   border: 1px solid var(--border-color, rgba(255, 255, 255, 0.1));
-  border-radius: 22px;
-  background: var(--card-background, #1e1e1e);
-  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.3);
+  border-radius: 26px;
+  background: radial-gradient(ellipse at 50% 2%, rgba(var(--theme-color-rgb, 79, 134, 247), 0.16), transparent 52%),
+    var(--card-background, #1e1e1e);
+  box-shadow: 0 28px 80px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.08);
   color: var(--text-color, #fff);
 }
 
@@ -161,20 +167,22 @@ export default {
 .guide-modal__progress {
   grid-column: 2;
   display: flex;
+  align-items: center;
   justify-content: center;
-  gap: 6px;
+  gap: 7px;
 }
 
 .guide-modal__progress-mark {
   width: 6px;
   height: 6px;
   border-radius: 999px;
-  background: rgba(var(--text-color-rgb, 255, 255, 255), 0.16);
+  background: rgba(var(--text-color-rgb, 255, 255, 255), 0.2);
 }
 
 .guide-modal__progress-mark--active {
-  width: 22px;
-  background: #4f86f7;
+  width: 24px;
+  background: var(--theme-color, #4f86f7);
+  box-shadow: 0 0 12px rgba(var(--theme-color-rgb, 79, 134, 247), 0.45);
 }
 
 .guide-modal__close {
@@ -184,15 +192,16 @@ export default {
   width: 44px;
   height: 44px;
   padding: 0;
-  border: 0;
-  border-radius: 50%;
-  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 14px;
+  background: rgba(var(--text-color-rgb, 255, 255, 255), 0.05);
   color: var(--secondary-text-color, #a7afbd);
   cursor: pointer;
+  transition: background 0.2s, color 0.2s;
 }
 
 .guide-modal__close:hover {
-  background: rgba(var(--text-color-rgb, 255, 255, 255), 0.08);
+  background: rgba(var(--text-color-rgb, 255, 255, 255), 0.1);
   color: var(--text-color, #fff);
 }
 
@@ -205,7 +214,7 @@ export default {
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: 75px 12px 0;
+  padding: 38px 16px 0;
   text-align: center;
 }
 
@@ -213,49 +222,65 @@ export default {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 88px;
-  height: 88px;
-  margin-bottom: 24px;
-  border-radius: 50%;
-  background: rgba(79, 134, 247, 0.14);
-  color: #4f86f7;
+  box-sizing: border-box;
+  width: 96px;
+  height: 96px;
+  margin-bottom: 28px;
+  border: 1px solid rgba(var(--theme-color-rgb, 79, 134, 247), 0.25);
+  border-radius: 30px;
+  background: linear-gradient(145deg, rgba(var(--theme-color-rgb, 79, 134, 247), 0.23), rgba(var(--theme-color-rgb, 79, 134, 247), 0.07));
+  box-shadow: 0 12px 32px rgba(var(--theme-color-rgb, 79, 134, 247), 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  color: var(--theme-color, #4f86f7);
 }
 
 .guide-modal__icon svg {
-  width: 38px;
-  height: 38px;
+  width: 40px;
+  height: 40px;
 }
 
 .guide-modal__title {
   margin: 0;
-  font-size: 24px;
+  font-size: 26px;
   font-weight: 700;
   line-height: 1.3;
 }
 
 .guide-modal__description {
-  max-width: 500px;
-  margin: 8px 0 28px;
+  max-width: 390px;
+  margin: 12px 0 30px;
   color: var(--secondary-text-color, #a7afbd);
   font-size: 15px;
-  line-height: 1.6;
+  line-height: 1.7;
 }
 
 .guide-modal__start {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
   max-width: 100%;
-  min-height: 48px;
-  padding: 12px 20px;
-  border: 0;
-  border-radius: 10px;
+  min-height: 50px;
+  padding: 12px 22px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 14px;
   background: var(--theme-color, #4f86f7);
+  box-shadow: 0 8px 24px rgba(var(--theme-color-rgb, 79, 134, 247), 0.25);
   color: #fff;
   font-size: 15px;
   font-weight: 600;
   cursor: pointer;
+  transition: transform 0.2s, box-shadow 0.2s;
 }
 
 .guide-modal__start:hover {
-  background: var(--theme-hover-color, #3e72df);
+  transform: translateY(-2px);
+  box-shadow: 0 12px 28px rgba(var(--theme-color-rgb, 79, 134, 247), 0.35);
+}
+
+.guide-modal__start svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
 }
 
 .guide-modal__close:focus-visible,
@@ -270,21 +295,34 @@ export default {
   }
 
   .guide-modal {
-    min-height: 0;
-    padding: 16px 16px 28px;
-    border-radius: 18px;
-  }
-
-  .guide-modal__progress {
-    gap: 5px;
+    padding: 14px 16px 36px;
+    border-radius: 22px;
   }
 
   .guide-modal__content {
     padding: 32px 4px 0;
   }
 
+  .guide-modal__icon {
+    width: 84px;
+    height: 84px;
+    margin-bottom: 24px;
+    border-radius: 26px;
+  }
+
   .guide-modal__title {
-    font-size: 21px;
+    font-size: 22px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .guide-modal__close,
+  .guide-modal__start {
+    transition: none;
+  }
+
+  .guide-modal__start:hover {
+    transform: none;
   }
 }
 </style>
