@@ -479,6 +479,10 @@
                     <IconShoppingBag :size="18" class="btn-icon"/>
                     <span>{{ $t('dashboard.purchasePlan') }}</span>
                   </button>
+                  <button class="action-button secondary" @click="openDocumentation">
+                    <IconFileText :size="18" class="btn-icon"/>
+                    <span>{{ $t('dashboard.Instruct') }}</span>
+                  </button>
                   <button class="action-button secondary" @click="goToSupport">
                     <IconMessage :size="18" class="btn-icon"/>
                     <span>{{ $t('dashboard.ticketSupport') }}</span>
@@ -638,8 +642,11 @@
     />
     <Instruct
         :show="showGuideModal"
+        :subscribe-url="userPlan.subscribeUrl || ''"
         @close="showGuideModal = false"
         @start="startDocumentation"
+        @shop="openShopFromGuide"
+        @import="importToClient"
     />
 
   </div>
@@ -999,6 +1006,11 @@ export default {
     const startDocumentation = () => {
       showGuideModal.value = false;
       router.push('/docs');
+    };
+
+    const openShopFromGuide = () => {
+      showGuideModal.value = false;
+      router.push('/shop');
     };
 
     const downloadClient = (platform) => {
@@ -1899,6 +1911,7 @@ export default {
       showGuideModal,
       openDocumentation,
       startDocumentation,
+      openShopFromGuide,
       downloadClient,
       hasPendingItems,
       router,
@@ -3469,6 +3482,7 @@ export default {
 .no-plan-actions {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 12px;
 }
 
