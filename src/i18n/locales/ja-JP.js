@@ -226,6 +226,7 @@ export default {
     expiryDate: '有効期限',
     planTraffic: 'プラン流量',
     remainingTraffic: '残り流量',
+    usedTraffic: '使用済み流量',
     remainingDays: '残り日数',
     accountBalance: 'アカウント残高',
     permanent: '永久',

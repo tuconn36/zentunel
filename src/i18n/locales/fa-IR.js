@@ -226,6 +226,7 @@ export default {
     expiryDate: 'زمان انقضا',
     planTraffic: 'ترافیک بسته',
     remainingTraffic: 'ترافیک باقی مانده',
+    usedTraffic: 'ترافیک مصرف‌شده',
     remainingDays: 'روزهای باقی مانده',
     accountBalance: 'موجودی حساب',
     permanent: 'دائمی',

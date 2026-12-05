@@ -224,6 +224,7 @@ export default {
         expiryDate: 'Thời hạn hết hạn',
         planTraffic: 'Lưu lượng gói cước',
         remainingTraffic: 'Lưu lượng còn lại',
+        usedTraffic: 'Lưu lượng đã dùng',
         remainingDays: 'Số ngày còn lại',
         accountBalance: 'Số dư tài khoản',
         permanent: 'Vĩnh viễn',

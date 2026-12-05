@@ -226,6 +226,7 @@ export default {
     expiryDate: '만료일',
     planTraffic: '플랜 트래픽',
     remainingTraffic: '남은 트래픽',
+    usedTraffic: '사용한 트래픽',
     remainingDays: '남은 일수',
     accountBalance: '계정 잔액',
     permanent: '영구',

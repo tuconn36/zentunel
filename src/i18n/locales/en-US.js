@@ -225,6 +225,7 @@ export default {
         expiryDate: 'Expiry Date',
         planTraffic: 'Plan Traffic',
         remainingTraffic: 'Remaining Traffic',
+        usedTraffic: 'Used traffic',
         remainingDays: 'Remaining Days',
         accountBalance: 'Account Balance',
         permanent: 'Permanent',

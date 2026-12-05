@@ -154,10 +154,9 @@
                 <span class="info-label">{{ $t('dashboard.planTraffic') }}</span>
                 <span class="info-value">{{ userPlan.totalTraffic || '0 GB' }}</span>
               </div>
-              <!-- 添加下次重置时间，只有当resetDay存在时才显示 -->
-              <div class="info-item" v-if="userPlan.resetDay !== null && userPlan.resetDay !== undefined">
-                <span class="info-label">{{ $t('dashboard.nextResetTime') }}</span>
-                <span class="info-value">{{ userPlan.resetDay }} {{ $t('dashboard.days') }}</span>
+              <div class="info-item" v-if="!showDeviceLimit">
+                <span class="info-label">{{ $t('dashboard.deviceLimit') }}</span>
+                <span class="info-value">--</span>
               </div>
               <!-- 添加在线设备信息，仅当面板类型为 Xiao-board 时显示 -->
               <div class="info-item" v-if="showDeviceLimit">
@@ -876,8 +875,7 @@ export default {
     const autoRotateNotices = ref(true);
     const userPlan = ref({
       deviceLimit: null,
-      aliveIp: 0,
-      resetDay: null
+      aliveIp: 0
     });
     const qrCodeLoading = ref(true);
     const showImportSubscription = ref(DASHBOARD_CONFIG.showImportSubscription)
@@ -1355,12 +1353,15 @@ export default {
           if (subscribe.transfer_enable) {
             userPlan.value.totalTraffic = formatTraffic(subscribe.transfer_enable);
           }
-          if (subscribe.transfer_enable && subscribe.u !== undefined && subscribe.d !== undefined) {
-            const usedTraffic = subscribe.u + subscribe.d;
+          const upload = subscribe.u;
+          const download = subscribe.d;
+          const usedTraffic = upload != null && upload !== '' && download != null && download !== ''
+              ? Number(upload) + Number(download)
+              : NaN;
+          if (subscribe.transfer_enable && Number.isFinite(usedTraffic) && usedTraffic >= 0) {
             const remainingTraffic = Math.max(0, subscribe.transfer_enable - usedTraffic);
             userStats.remainingTraffic = formatTraffic(remainingTraffic);
           }
-          userPlan.value.resetDay = subscribe.reset_day ?? null;
           if (subscribe.subscribe_url) {
             userPlan.value.subscribeUrl = subscribe.subscribe_url;
           }

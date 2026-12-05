@@ -226,6 +226,7 @@ export default {
     expiryDate: 'Дата окончания',
     planTraffic: 'Трафик плана',
     remainingTraffic: 'Остаток трафика',
+    usedTraffic: 'Использованный трафик',
     remainingDays: 'Остаток дней',
     accountBalance: 'Баланс аккаунта',
     permanent: 'Постоянный',
