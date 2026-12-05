@@ -34,8 +34,8 @@
         <div class="guide-modal__content">
           <div class="guide-modal__icon" aria-hidden="true">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M12 6.5c-2-1.7-5-2-8-1v12c3-1 6-.7 8 1 2-1.7 5-2 8-1v-12c-3-1-6-.7-8 1Z" />
-              <path d="M12 6.5v12" />
+              <path d="M6 4.5A2.5 2.5 0 0 1 8.5 2H20v19H8.5A2.5 2.5 0 0 1 6 18.5z" />
+              <path d="M6 18.5A2.5 2.5 0 0 1 8.5 16H20" />
             </svg>
           </div>
           <h2 :id="titleId" class="guide-modal__title">{{ $t('dashboard.guideModalTitle') }}</h2>
@@ -138,8 +138,10 @@ export default {
 }
 
 .guide-modal {
+  box-sizing: border-box;
   width: 100%;
-  max-width: 500px;
+  max-width: 640px;
+  min-height: 474px;
   max-height: 100%;
   overflow-y: auto;
   padding: 18px 28px 36px;
@@ -164,13 +166,14 @@ export default {
 }
 
 .guide-modal__progress-mark {
-  width: 24px;
-  height: 4px;
+  width: 6px;
+  height: 6px;
   border-radius: 999px;
   background: rgba(var(--text-color-rgb, 255, 255, 255), 0.16);
 }
 
 .guide-modal__progress-mark--active {
+  width: 22px;
   background: #4f86f7;
 }
 
@@ -202,7 +205,7 @@ export default {
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: 20px 12px 0;
+  padding: 75px 12px 0;
   text-align: center;
 }
 
@@ -210,8 +213,8 @@ export default {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 80px;
-  height: 80px;
+  width: 88px;
+  height: 88px;
   margin-bottom: 24px;
   border-radius: 50%;
   background: rgba(79, 134, 247, 0.14);
@@ -231,16 +234,15 @@ export default {
 }
 
 .guide-modal__description {
-  max-width: 360px;
-  margin: 12px 0 28px;
+  max-width: 500px;
+  margin: 8px 0 28px;
   color: var(--secondary-text-color, #a7afbd);
   font-size: 15px;
   line-height: 1.6;
 }
 
 .guide-modal__start {
-  width: 100%;
-  max-width: 360px;
+  max-width: 100%;
   min-height: 48px;
   padding: 12px 20px;
   border: 0;
@@ -268,6 +270,7 @@ export default {
   }
 
   .guide-modal {
+    min-height: 0;
     padding: 16px 16px 28px;
     border-radius: 18px;
   }
@@ -276,12 +279,8 @@ export default {
     gap: 5px;
   }
 
-  .guide-modal__progress-mark {
-    width: 18px;
-  }
-
   .guide-modal__content {
-    padding: 16px 4px 0;
+    padding: 32px 4px 0;
   }
 
   .guide-modal__title {
