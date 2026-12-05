@@ -215,9 +215,10 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted, inject, watch } from 'vue';
+import { ref, computed, onMounted, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
+import { useToast } from '@/composables/useToast';
 import LoadingSpinner from '@/components/common/LoadingSpinner.vue';
 import { 
   IconAlertTriangle,
@@ -235,7 +236,7 @@ import { formatMoney } from '@/utils/formatters';
 
 const { t, locale } = useI18n();
 const router = useRouter();
-const $toast = inject('$toast');
+const { showToast } = useToast();
 
 const loading = ref(true);
 const error = ref('');
@@ -326,9 +327,7 @@ const fetchOrders = async () => {
     console.error('Failed to fetch orders:', err);
     error.value = err && err.message ? err.message : t('common.networkError') || '网络错误';
     
-    if ($toast) {
-      $toast.error(error.value);
-    }
+    showToast(error.value, 'error');
   } finally {
     loading.value = false;
   }
@@ -417,11 +416,12 @@ const confirmCancelOrder = async () => {
   canceling.value = true;
   
   try {
-    await cancelOrder(currentTradeNo.value);
-    
-    if ($toast && typeof $toast.success === 'function') {
-      $toast.success(t('orders.cancelSuccess') || '订单已取消');
+    const response = await cancelOrder(currentTradeNo.value);
+    if (response.data === false) {
+      throw new Error(response.message || t('orders.cancelFailed'));
     }
+
+    showToast(t('orders.cancelSuccess'), 'success');
     
     closeConfirmModal();
     
@@ -445,11 +445,7 @@ const confirmCancelOrder = async () => {
       console.error('错误处理过程中出现问题:', e);
     }
     
-    if ($toast && typeof $toast.error === 'function') {
-      $toast.error(errorMessage);
-    } else {
-      alert(errorMessage);
-    }
+    showToast(errorMessage, 'error');
     
     closeConfirmModal();
   } finally {

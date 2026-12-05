@@ -1,30 +1,16 @@
 ﻿<template>
   <div class="account-container">
-    <!-- 自定义确认弹窗 -->
-    <transition name="modal">
-      <div class="custom-modal" v-if="showConfirmModal">
-        <div class="modal-overlay" @click="cancelConfirmation"></div>
-        <div class="modal-container">
-          <div class="modal-header">
-            <h3>{{ $t('invite.confirm.title') }}</h3>
-            <button class="modal-close" @click="cancelConfirmation">
-              <IconX />
-            </button>
-          </div>
-          <div class="modal-body">
-            <p>{{ confirmModalMessage }}</p>
-          </div>
-          <div class="modal-footer">
-            <button class="btn-outline cancel-btn" @click="cancelConfirmation">
-              {{ $t('invite.confirm.cancel') }}
-            </button>
-            <button class="btn-primary confirm-btn" @click="confirmAction">
-              {{ $t('invite.confirm.confirm') }}
-            </button>
-          </div>
-        </div>
-      </div>
-    </transition>
+    <teleport to="body">
+      <CommonDialog
+        :show-dialog="showConfirmModal"
+        :title="$t('common.confirm')"
+        confirm-button-i18n-key="common.delete"
+        @close="cancelConfirmation"
+        @confirm="confirmAction"
+      >
+        <p>{{ confirmModalMessage }}</p>
+      </CommonDialog>
+    </teleport>
     
     <div class="account-inner">
       <!-- 欢迎卡片 -->
@@ -394,6 +380,8 @@
                         <button
                           type="button"
                           class="invite-card-delete"
+                          :aria-label="$t('common.delete')"
+                          :disabled="deletingCode"
                           @click.stop="askDeleteInviteCode(code)"
                         >
                           <IconX :size="16" />
@@ -638,6 +626,7 @@
 import { useI18n } from 'vue-i18n';
 import { ref, computed, onMounted, onUnmounted, reactive, nextTick } from 'vue';
 import { useToast } from '@/composables/useToast';
+import CommonDialog from '@/components/popup/CommonDialog.vue';
 import { INVITE_CONFIG } from '@/utils/baseConfig';
 import { formatMoney, formatMoneyUnit } from '@/utils/formatters';
 import { getInviteData, getInviteDetails, getCommissionConfig, generateInviteCode, deleteInviteCode, transferCommission, withdrawCommission } from '@/api/invite';
@@ -669,6 +658,7 @@ import {
 export default {
   name: 'InviteView',
   components: {
+    CommonDialog,
     IconUsers,
     IconCoin,
     IconWallet,
@@ -703,7 +693,8 @@ export default {
     });
     
     const creatingCode = ref(false);
-    
+    const deletingCode = ref(false);
+
     const currency = ref('CNY');
     const currencySymbol = ref('đ');
     
@@ -816,22 +807,30 @@ export default {
     });
     
     const askDeleteInviteCode = (code) => {
-      if (!code || !code.id) return;
+      if (!code || !code.id || deletingCode.value) return;
       confirmModalMessage.value = t('invite.inviteLink.deleteConfirm', { code: code.code });
       pendingAction.value = () => doDeleteInviteCode(code);
       showConfirmModal.value = true;
     };
 
     const doDeleteInviteCode = async (code) => {
+      if (deletingCode.value) return;
+      deletingCode.value = true;
       try {
-        await deleteInviteCode(code.id);
+        const response = await deleteInviteCode(code.id);
+        if (response.data === false) {
+          throw new Error(response.message || t('common.error'));
+        }
+        inviteCodes.value = inviteCodes.value.filter((inviteCode) => inviteCode.id !== code.id);
+        handleSuccess(t('invite.inviteLink.deleted'));
         await fetchInviteData();
         if (selectedCodeIndex.value >= inviteCodes.value.length) {
           selectedCodeIndex.value = Math.max(inviteCodes.value.length - 1, 0);
         }
-        handleSuccess(t('invite.inviteLink.deleted'));
       } catch (error) {
         handleError(error);
+      } finally {
+        deletingCode.value = false;
       }
     };
 
@@ -889,10 +888,10 @@ export default {
     const pendingAction = ref(null);
     
     const confirmAction = () => {
-      if (pendingAction.value) {
-        pendingAction.value();
-      }
+      const action = pendingAction.value;
+      pendingAction.value = null;
       showConfirmModal.value = false;
+      if (action) action();
     };
     
     const cancelConfirmation = () => {
@@ -1435,13 +1434,14 @@ export default {
     
     const handleError = (error) => {
       console.error('Error:', error);
-      const message = error.response?.message || t('common.error');
+      const message = error.response?.message || error.message || t('common.error');
       showToast(message, 'error');
     };
     
     return {
       loading,
       creatingCode,
+      deletingCode,
       inviteCodes,
       selectedCodeIndex,
       inviteStats,
@@ -1806,22 +1806,29 @@ export default {
     right: 10px;
     width: 26px;
     height: 26px;
-    border: none;
+    border: 1px solid rgba(255, 255, 255, 0.3);
     border-radius: 50%;
-    background: #e53935;
+    background: rgba(255, 255, 255, 0.18);
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
     color: #fff;
     display: flex;
     align-items: center;
     justify-content: center;
     cursor: pointer;
     z-index: 4;
-    box-shadow: 0 2px 8px rgba(229, 57, 53, 0.4);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
 
-    &:hover {
-      background: #c62828;
+    &:hover:not(:disabled) {
+      background: rgba(255, 255, 255, 0.28);
+    }
+
+    &:disabled {
+      cursor: not-allowed;
+      opacity: 0.6;
     }
   }
-  
+
   .invite-card-body {
     flex: 1;
     display: flex;
@@ -2707,26 +2714,6 @@ export default {
       opacity: 0.8;
     }
   }
-  
-  
-  .modal-container {
-    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.3);
-    background-color: var(--card-bg-color);
-    border-color: rgba(255, 255, 255, 0.1);
-  }
-}
-
-
-.custom-modal {
-  position: fixed;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 1000;
 }
 
 .modal-overlay {
@@ -3098,13 +3085,6 @@ export default {
 }
 
 
-@media (max-width: 768px) {
-  .modal-container {
-    width: 95%;
-  }
-}
-
-
 .invite-cards-container {
   position: relative;
   display: flex;
@@ -3357,48 +3337,6 @@ export default {
   to { 
     opacity: 1;
     transform: translateY(0);
-  }
-}
-
-
-.modal-enter-active,
-.modal-leave-active {
-  transition: all 0.3s ease;
-  
-  .modal-container {
-    transition: all 0.3s cubic-bezier(0.25, 1, 0.5, 1);
-  }
-  
-  .modal-overlay {
-    transition: opacity 0.3s ease;
-  }
-}
-
-.modal-enter-from,
-.modal-leave-to {
-  opacity: 0;
-  
-  .modal-container {
-    opacity: 0;
-    transform: scale(0.95) translateY(20px);
-  }
-  
-  .modal-overlay {
-    opacity: 0;
-  }
-}
-
-.modal-enter-to,
-.modal-leave-from {
-  opacity: 1;
-  
-  .modal-container {
-    opacity: 1;
-    transform: scale(1) translateY(0);
-  }
-  
-  .modal-overlay {
-    opacity: 1;
   }
 }
 

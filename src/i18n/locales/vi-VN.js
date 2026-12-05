@@ -352,7 +352,7 @@ export default {
         goShopping: 'Đi mua gói cước',
         cancelConfirmTitle: 'Xác nhận hủy đơn hàng',
         cancelConfirmText: 'Bạn có chắc chắn muốn hủy đơn hàng này không? Thao tác này không thể hoàn tác.',
-        cancelSuccess: 'Đã hủy đơn hàng',
+        cancelSuccess: 'Xác nhận hủy đơn hàng thành công',
         cancelFailed: 'Hủy đơn hàng thất bại',
         welcome: {
             title: 'Danh sách Đơn hàng',

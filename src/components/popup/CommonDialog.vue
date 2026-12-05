@@ -14,7 +14,7 @@
         </div>
 
         <div class="dialog-content">
-          <div v-html="content"></div>
+          <slot><div v-html="content"></div></slot>
         </div>
 
         <div class="dialog-footer" v-if="showCancelButton || showConfirmButton">
