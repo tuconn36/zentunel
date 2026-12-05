@@ -437,7 +437,7 @@ const routes = [
 
         meta: {
 
-          titleKey: 'more.viewHelp',
+          titleKey: 'more.Instruct',
 
           requiresAuth: true,
 

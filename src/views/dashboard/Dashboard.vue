@@ -155,7 +155,7 @@
                 <span class="info-value">{{ userPlan.totalTraffic || '0 GB' }}</span>
               </div>
               <!-- 添加下次重置时间，只有当resetDay存在时才显示 -->
-              <div class="info-item" v-if="userPlan.resetDay">
+              <div class="info-item" v-if="userPlan.resetDay !== null && userPlan.resetDay !== undefined">
                 <span class="info-label">{{ $t('dashboard.nextResetTime') }}</span>
                 <span class="info-value">{{ userPlan.resetDay }} {{ $t('dashboard.days') }}</span>
               </div>
@@ -528,7 +528,7 @@
             <div class="stats-info">
               <div class="stats-value">
                 {{
-                  userStats.isRemainingDaysPermanent ? $t('dashboard.permanent') : userStats.remainingDays + $t('dashboard.days')
+                  userStats.isRemainingDaysPermanent ? $t('dashboard.permanent') : `${userStats.remainingFullDays} ${$t('dashboard.days')}`
                 }}
               </div>
               <div class="stats-label">{{ $t('dashboard.remainingDays') }}</div>
@@ -554,13 +554,17 @@
 
           <div class="stats-card doc-card"
                :class="{'card-animate': !loading.userStats}"
+               role="button"
+               tabindex="0"
                @click="openDocumentation"
+               @keydown.enter.prevent="openDocumentation"
+               @keydown.space.prevent="openDocumentation"
                style="animation-delay: 0.8s">
             <div class="stats-icon">
               <IconFileText :size="32"/>
             </div>
             <div class="stats-info">
-              <div class="stats-value">{{ $t('dashboard.viewHelp') }}</div>
+              <div class="stats-value">{{ $t('dashboard.Instruct') }}</div>
               <div class="stats-label">{{ $t('dashboard.documentation') }}</div>
             </div>
             <div class="chevron-icon">
@@ -632,6 +636,11 @@
         confirm-button-i18n-key="profile.iKnow"
         @close="handlePopupClose"
         @confirm="handlePopupConfirm"
+    />
+    <Instruct
+        :show="showGuideModal"
+        @close="showGuideModal = false"
+        @start="startDocumentation"
     />
 
   </div>
@@ -742,8 +751,10 @@ import {
   IconCalendarPlus
 } from '@tabler/icons-vue';
 import CommonDialog from '@/components/popup/CommonDialog.vue';
+import Instruct from './Instruct.vue';
 import {getNotices, getSubscribe, getUserConfig, getUserInfo, getUserStats, setNextPeriod} from '@/api/dashboard';
 import {useToast} from '@/composables/useToast';
+import {formatMoney} from '@/utils/formatters';
 import {submitOrder} from '@/api/shop';
 import MarkdownIt from 'markdown-it';
 import QRCode from 'qrcode';
@@ -854,7 +865,8 @@ export default {
     IconAlertTriangle,
     IconX,
     IconCalendarPlus,
-    CommonDialog
+    CommonDialog,
+    Instruct
   },
   setup() {
     const {t, locale} = useI18n();
@@ -905,7 +917,8 @@ export default {
     const userStats = reactive({
       remainingTraffic: '',
       remainingDays: '',
-      accountBalance: '0.00',
+      remainingFullDays: '',
+      accountBalance: '0 đ',
       pendingOrders: 0,
       pendingTickets: 0,
       userEmail: '',
@@ -979,7 +992,14 @@ export default {
       }
     });
 
+    const showGuideModal = ref(false);
+
     const openDocumentation = () => {
+      showGuideModal.value = true;
+    };
+
+    const startDocumentation = () => {
+      showGuideModal.value = false;
       router.push('/docs');
     };
 
@@ -1128,10 +1148,12 @@ export default {
 
             if (diffTime <= 0) {
               userStats.remainingDays = '0';
+              userStats.remainingFullDays = '0';
               userStats.isRemainingDaysPermanent = false;
             } else {
               const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
               userStats.remainingDays = `${diffDays}`;
+              userStats.remainingFullDays = `${Math.floor(diffTime / (1000 * 60 * 60 * 24))}`;
               userStats.isRemainingDaysPermanent = false;
             }
           } else {
@@ -1316,10 +1338,12 @@ export default {
 
             if (diffTime <= 0) {
               userStats.remainingDays = '0';
+              userStats.remainingFullDays = '0';
               userStats.isRemainingDaysPermanent = false;
             } else {
               const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
               userStats.remainingDays = `${diffDays}`;
+              userStats.remainingFullDays = `${Math.floor(diffTime / (1000 * 60 * 60 * 24))}`;
               userStats.isRemainingDaysPermanent = false;
             }
           } else {
@@ -1336,9 +1360,7 @@ export default {
             const remainingTraffic = Math.max(0, subscribe.transfer_enable - usedTraffic);
             userStats.remainingTraffic = formatTraffic(remainingTraffic);
           }
-          if (subscribe.reset_day) {
-            userPlan.value.resetDay = subscribe.reset_day;
-          }
+          userPlan.value.resetDay = subscribe.reset_day ?? null;
           if (subscribe.subscribe_url) {
             userPlan.value.subscribeUrl = subscribe.subscribe_url;
           }
@@ -1357,10 +1379,12 @@ export default {
 
             if (diffTime <= 0) {
               userStats.remainingDays = '0';
+              userStats.remainingFullDays = '0';
               userStats.isRemainingDaysPermanent = false;
             } else {
               const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
               userStats.remainingDays = `${diffDays}`;
+              userStats.remainingFullDays = `${Math.floor(diffTime / (1000 * 60 * 60 * 24))}`;
               userStats.isRemainingDaysPermanent = false;
             }
           } else {
@@ -1678,9 +1702,7 @@ export default {
     };
 
     const updateAccountBalanceDisplay = () => {
-      if (userBalance.value) {
-        userStats.accountBalance = `${currencySymbol.value}${(parseFloat(userBalance.value) / 100).toFixed(2)}`;
-      }
+      userStats.accountBalance = `${formatMoney(userBalance.value)} đ`;
     };
 
     onMounted(async () => {
@@ -1821,6 +1843,7 @@ export default {
 
     onDeactivated(() => {
       console.log('Dashboard组件被停用');
+      showGuideModal.value = false;
       needRefreshData.value = true;
 
       cleanupResources(timers, listeners);
@@ -1872,7 +1895,9 @@ export default {
       loading,
       languageChangedSignal,
       goToShop,
+      showGuideModal,
       openDocumentation,
+      startDocumentation,
       downloadClient,
       hasPendingItems,
       router,

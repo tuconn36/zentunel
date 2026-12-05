@@ -96,7 +96,7 @@
 
             <div class="stats-value">{{ $t('docs.title') }}</div>
 
-            <div class="stats-label">{{ $t('more.viewHelp') }}</div>
+            <div class="stats-label">{{ $t('more.Instruct') }}</div>
 
           </div>
 
