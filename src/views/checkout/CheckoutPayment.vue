@@ -189,7 +189,7 @@ const fields = computed(() => [
   { key: 'owner', label: 'Chủ tài khoản', value: bankInfo.name },
   { key: 'account', label: 'Số tài khoản', value: bankInfo.acc, mono: true },
   { key: 'amount', label: 'Số tiền', value: amountText.value, copyValue: String(amount.value), mono: true },
-  { key: 'memo', label: 'Nội dung chuyển khoản', value: order.value?.trade_no || '', mono: true }
+  { key: 'memo', label: 'Nội dung chuyển khoản', value: paymentCode.value || '', mono: true }
 ]);
 
 const stopPolling = () => {
@@ -268,8 +268,7 @@ const load = async () => {
   try {
     const res = await getOrderDetail(tradeNo);
     if (!alive) return;
-    if (!res?.data) throw new Error('empty');
-    order.value = res.data;
+    if (!order.value.id) throw new Error('Không tìm thấy ID đơn hàng');
     qrUrl.value = buildSepayQr({
       bank: bankInfo.bank,
       acc: bankInfo.acc,
