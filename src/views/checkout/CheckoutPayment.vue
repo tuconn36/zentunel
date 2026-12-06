@@ -161,6 +161,14 @@ let goTimer = null;
 let copyTimer = null;
 
 const paid = computed(() => state.value === 'paid');
+// Nội dung chuyển khoản: ZEN + ID đơn hàng
+const paymentCode = computed(() => {
+  const id = Number(order.value?.id || 0);
+
+  if (id <= 0) return '';
+
+  return 'ZEN' + String(id).padStart(3, '0');
+});
 // Panel lưu tiền theo đơn vị x100 (V2Board): chia 100 để ra đồng
 const amount = computed(() => Math.round(Number(order.value?.total_amount || 0)) / 100);
 const amountText = computed(() => amount.value.toLocaleString('vi-VN') + 'đ');
