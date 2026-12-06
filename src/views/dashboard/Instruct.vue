@@ -9,144 +9,168 @@
         :aria-labelledby="titleId"
         :aria-describedby="descriptionId"
       >
-        <aside class="guide__journey" aria-hidden="true">
-          <div class="guide__emblem"><IconShieldLock :size="27" stroke-width="1.7" /></div>
-          <div class="guide__journey-copy">
-            <span class="guide__eyebrow">{{ $t('dashboard.guide.introBadge') }}</span>
-            <h2>{{ $t('dashboard.guide.journeyTitle') }}</h2>
-            <p>{{ $t('dashboard.guide.journeyDescription') }}</p>
-          </div>
-          <div class="guide__route">
-            <div v-for="(milestone, index) in milestones" :key="milestone.key" class="guide__milestone" :class="{ 'is-active': activeMilestone === index, 'is-done': activeMilestone > index }">
-              <span class="guide__milestone-icon"><component :is="milestone.icon" :size="18" stroke-width="1.8" /></span>
-              <span>{{ $t(`dashboard.guide.${milestone.key}`) }}</span>
-              <IconCheck v-if="activeMilestone > index" :size="15" class="guide__milestone-check" />
-            </div>
-          </div>
-          <div class="guide__decoration" aria-hidden="true"><span></span><span></span><span></span></div>
-        </aside>
+        <div class="guide__bar" aria-hidden="true"><span :style="{ width: `${(step / 7) * 100}%` }"></span></div>
 
-        <div class="guide__main">
-          <header class="guide__header">
-            <div class="guide__header-leading">
-              <button v-if="step > 1" type="button" class="guide__icon-button" :aria-label="$t('common.back')" @click="changeStep(step - 1)">
-                <IconArrowLeft :size="19" />
-              </button>
-              <div class="guide__progress-info">
+        <header class="guide__header">
+          <div class="guide__header-leading">
+            <button v-if="step > 1" type="button" class="guide__icon-button" :aria-label="$t('common.back')" @click="changeStep(step - 1)">
+              <IconArrowLeft :size="19" />
+            </button>
+            <div class="guide__brand" aria-hidden="true">
+              <span class="guide__signal"><i v-for="bar in 3" :key="bar" :class="{ 'is-on': bar <= activeMilestone + 1 }"></i></span>
+              <span class="guide__brand-copy">
+                <strong>{{ $t('dashboard.guide.journeyTitle') }}</strong>
                 <span>{{ $t('dashboard.guide.stepLabel', { current: step, total: 7 }) }}</span>
-                <div class="guide__progress" aria-hidden="true"><span v-for="mark in 7" :key="mark" :class="{ 'is-filled': mark <= step }"></span></div>
-              </div>
+              </span>
             </div>
-            <button ref="closeButton" type="button" class="guide__icon-button" :aria-label="$t('common.close')" @click="$emit('close')"><IconX :size="20" /></button>
-          </header>
+          </div>
+          <button ref="closeButton" type="button" class="guide__icon-button" :aria-label="$t('common.close')" @click="$emit('close')"><IconX :size="20" /></button>
+        </header>
 
-          <div ref="scrollArea" class="guide__scroll">
-            <Transition :name="stepDirection" mode="out-in" @after-enter="focusStep" @enter-cancelled="focusStep">
-              <div :key="step" class="guide__content" :inert="transitioning">
-                <template v-if="step === 1 || step === 2">
-                  <div class="guide__hero-symbol" :class="{ 'guide__hero-symbol--cart': step === 2 }" aria-hidden="true">
-                    <IconShieldLock v-if="step === 1" :size="36" stroke-width="1.5" />
-                    <IconShoppingCart v-else :size="36" stroke-width="1.5" />
-                  </div>
-                  <span class="guide__eyebrow guide__eyebrow--accent">{{ $t('dashboard.guide.introBadge') }}</span>
-                  <h2 :id="titleId" ref="stepTitle" class="guide__title" tabindex="-1">{{ $t(step === 1 ? 'dashboard.guideModalTitle' : 'dashboard.guidePurchaseTitle') }}</h2>
-                  <p :id="descriptionId" class="guide__description">{{ $t(step === 1 ? 'dashboard.guideModalDescription' : 'dashboard.guidePurchaseDescription') }}</p>
-                  <div class="guide__hero-actions">
-                    <button v-if="step === 1" type="button" class="guide__button guide__button--primary" @click="changeStep(2)">
-                      {{ $t('dashboard.guideModalStart') }} <IconArrowRight :size="18" />
-                    </button>
-                    <template v-else>
-                      <button type="button" class="guide__button guide__button--primary" @click="changeStep(3)"><IconCheck :size="18" /> {{ $t('dashboard.guidePurchased') }}</button>
-                      <button type="button" class="guide__button guide__button--secondary" @click="$emit('shop')"><IconShoppingCart :size="18" /> {{ $t('dashboard.guideNotPurchased') }}</button>
-                    </template>
-                  </div>
-                </template>
+        <ol class="guide__stepper" aria-hidden="true">
+          <li
+            v-for="(milestone, index) in milestones"
+            :key="milestone.key"
+            :class="{ 'is-active': activeMilestone === index && step < 7, 'is-done': activeMilestone > index || step === 7 }"
+          >
+            <span class="guide__stepper-icon">
+              <IconCheck v-if="activeMilestone > index || step === 7" :size="16" stroke-width="2.4" />
+              <component :is="milestone.icon" v-else :size="17" stroke-width="1.8" />
+            </span>
+            <span class="guide__stepper-label">{{ $t(`dashboard.guide.${milestone.key}`) }}</span>
+          </li>
+        </ol>
 
-                <template v-else-if="step === 3">
-                  <span class="guide__section-number">01 / 03</span>
-                  <h2 :id="titleId" ref="stepTitle" class="guide__title" tabindex="-1">{{ $t('dashboard.guide.carrierTitle') }}</h2>
-                  <p :id="descriptionId" class="guide__description">{{ $t('dashboard.guide.carrierDescription') }}</p>
-                  <div class="guide__carriers" role="group" :aria-label="$t('dashboard.guide.carrierTitle')">
-                    <button v-for="item in carriers" :key="item.id" type="button" class="guide__carrier" :class="{ 'is-selected': carrier === item.id }" :aria-pressed="carrier === item.id" @click="carrier = item.id">{{ item.name }}</button>
-                  </div>
-                  <div class="guide__notice"><IconAlertTriangle :size="19" /><span>{{ $t('dashboard.guide.carrierWarning') }}</span></div>
-                  <div class="guide__plans">
-                    <article v-for="plan in carrierPlans" :key="plan.name" class="guide__plan">
-                      <div class="guide__plan-icon" aria-hidden="true"><IconDeviceMobile :size="20" /></div>
-                      <div class="guide__plan-content">
-                        <div class="guide__plan-heading"><strong>{{ plan.name }}</strong><span>{{ $t(plan.weekly ? 'dashboard.guide.priceWeek' : 'dashboard.guide.priceMonth', { price: plan.price }) }}</span></div>
-                        <p>{{ $t(`dashboard.guide.${plan.description}`) }}</p>
-                        <ul><li v-for="feature in plan.features" :key="feature">{{ $t(`dashboard.guide.${feature}`) }}</li></ul>
-                        <a v-if="plan.message" class="guide__plan-link" :href="smsHref(plan)"><IconMessage :size="15" /> {{ $t('dashboard.guide.sms', { message: plan.message, number: plan.number }) }}</a>
-                        <span v-else class="guide__plan-link"><IconInfoCircle :size="15" /> {{ $t('dashboard.guide.checkCarrier') }}</span>
-                      </div>
-                    </article>
-                  </div>
-                  <p class="guide__disclaimer">{{ $t('dashboard.guide.carrierDisclaimer') }}</p>
-                  <button type="button" class="guide__button guide__button--primary guide__button--wide" @click="changeStep(4)">{{ $t('dashboard.guide.carrierContinue') }} <IconArrowRight :size="18" /></button>
-                </template>
-
-                <template v-else-if="step === 4">
-                  <span class="guide__section-number">02 / 03</span>
-                  <h2 :id="titleId" ref="stepTitle" class="guide__title" tabindex="-1">{{ $t('dashboard.guide.deviceTitle') }}</h2>
-                  <p :id="descriptionId" class="guide__description">{{ $t('dashboard.guide.deviceDescription') }}</p>
-                  <div class="guide__devices">
-                    <button v-for="item in devices" :key="item.id" type="button" class="guide__device" @click="chooseDevice(item.id)">
-                      <span class="guide__device-icon" :class="`guide__device-icon--${item.id}`"><component :is="item.icon" :size="32" stroke-width="1.6" /></span>
-                      <strong>{{ item.name }}</strong><span>{{ $t(`dashboard.guide.${item.description}`) }}</span><IconArrowRight class="guide__device-arrow" :size="17" />
-                    </button>
-                  </div>
-                  <button type="button" class="guide__button guide__button--text guide__docs-link" @click="$emit('start')"><IconFileText :size="18" /> {{ $t('dashboard.guide.finishDocs') }}</button>
-                </template>
-
-                <template v-else-if="step === 5">
-                  <span class="guide__section-number">03 / 03</span>
-                  <h2 :id="titleId" ref="stepTitle" class="guide__title" tabindex="-1">{{ $t('dashboard.guide.appTitle', { device: selectedDevice.name }) }}</h2>
-                  <p :id="descriptionId" class="guide__description">{{ $t('dashboard.guide.appDescription') }}</p>
-                  <div v-if="availableApps.length" class="guide__apps">
-                    <button v-for="app in availableApps" :key="app.id" type="button" class="guide__app" @click="chooseApp(app)">
-                      <span class="guide__app-icon" :class="`guide__app-icon--${app.id}`">{{ app.initial }}</span>
-                      <span class="guide__app-copy"><strong>{{ app.name }}</strong><span>{{ $t(`dashboard.guide.${app.description}`) }}</span><small><IconCheck :size="14" /> {{ $t('dashboard.guide.appOneTap') }}</small></span>
-                      <IconArrowRight class="guide__app-arrow" :size="19" />
-                    </button>
-                  </div>
+        <div ref="scrollArea" class="guide__scroll">
+          <Transition :name="stepDirection" mode="out-in" @after-enter="focusStep" @enter-cancelled="focusStep">
+            <div :key="step" class="guide__content" :class="{ 'guide__content--hero': step === 1 || step === 2 || step === 7 }" :inert="transitioning">
+              <template v-if="step === 1 || step === 2">
+                <div class="guide__hero-symbol" :class="{ 'guide__hero-symbol--cart': step === 2 }" aria-hidden="true">
+                  <IconShieldLock v-if="step === 1" :size="36" stroke-width="1.5" />
+                  <IconShoppingCart v-else :size="36" stroke-width="1.5" />
+                </div>
+                <span class="guide__eyebrow guide__eyebrow--accent">{{ $t('dashboard.guide.introBadge') }}</span>
+                <h2 :id="titleId" ref="stepTitle" class="guide__title" tabindex="-1">{{ $t(step === 1 ? 'dashboard.guideModalTitle' : 'dashboard.guidePurchaseTitle') }}</h2>
+                <p :id="descriptionId" class="guide__description">{{ $t(step === 1 ? 'dashboard.guideModalDescription' : 'dashboard.guidePurchaseDescription') }}</p>
+                <div class="guide__hero-actions">
+                  <button v-if="step === 1" type="button" class="guide__button guide__button--primary" @click="changeStep(2)">
+                    {{ $t('dashboard.guideModalStart') }} <IconArrowRight :size="18" />
+                  </button>
                   <template v-else>
-                    <p class="guide__disclaimer">{{ $t('dashboard.guide.noApps') }}</p>
-                    <button type="button" class="guide__button guide__button--secondary guide__docs-link" @click="$emit('start')"><IconFileText :size="18" /> {{ $t('dashboard.guide.finishDocs') }}</button>
+                    <button type="button" class="guide__button guide__button--primary" @click="changeStep(3)"><IconCheck :size="18" /> {{ $t('dashboard.guidePurchased') }}</button>
+                    <button type="button" class="guide__button guide__button--secondary" @click="$emit('shop')"><IconShoppingCart :size="18" /> {{ $t('dashboard.guideNotPurchased') }}</button>
                   </template>
-                </template>
+                </div>
+              </template>
 
-                <template v-else-if="step === 6">
-                  <span class="guide__section-number">{{ selectedDevice.name }}</span>
-                  <h2 :id="titleId" ref="stepTitle" class="guide__title" tabindex="-1">{{ $t('dashboard.guide.installTitle', { app: selectedApp.name }) }}</h2>
-                  <p :id="descriptionId" class="guide__description">{{ $t(`dashboard.guide.${selectedApp.description}`) }}</p>
-                  <div class="guide__selected-app"><span class="guide__app-icon" :class="`guide__app-icon--${selectedApp.id}`">{{ selectedApp.initial }}</span><div><strong>{{ selectedApp.name }}</strong><span>{{ selectedDevice.name }}</span></div></div>
-                  <div class="guide__install-actions">
-                    <button type="button" class="guide__button guide__button--secondary" @click="downloadApp"><IconDownload :size="17" /> {{ $t('dashboard.guide.installDownload', { app: selectedApp.name }) }}</button>
-                    <button type="button" class="guide__button guide__button--primary" @click="importApp"><IconLink :size="17" /> {{ $t('dashboard.guide.installImport', { app: selectedApp.name }) }}</button>
-                    <button type="button" class="guide__button guide__button--secondary" @click="copySubscription"><IconCopy :size="17" /> {{ $t('dashboard.guide.installCopy') }}</button>
+              <template v-else-if="step === 3">
+                <span class="guide__section-number">1/3</span>
+                <h2 :id="titleId" ref="stepTitle" class="guide__title" tabindex="-1">{{ $t('dashboard.guide.carrierTitle') }}</h2>
+                <p :id="descriptionId" class="guide__description">{{ $t('dashboard.guide.carrierDescription') }}</p>
+                <div class="guide__carriers" role="group" :aria-label="$t('dashboard.guide.carrierTitle')" :style="carrierStyle">
+                  <button v-for="item in carriers" :key="item.id" type="button" class="guide__carrier" :class="{ 'is-selected': carrier === item.id }" :aria-pressed="carrier === item.id" @click="selectCarrier(item.id)">{{ item.name }}</button>
+                </div>
+                <div class="guide__notice"><IconAlertTriangle :size="19" /><span>{{ $t('dashboard.guide.carrierWarning') }}</span></div>
+                <div class="guide__plans" :style="carrierStyle">
+                  <article v-for="plan in carrierPlans" :key="plan.name" class="guide__plan" :class="{ 'is-popular': plan.popular }">
+                    <span v-if="plan.popular" class="guide__plan-badge"><IconStar :size="12" stroke-width="2.2" /> {{ $t('dashboard.guide.popular') }}</span>
+                    <div class="guide__plan-head">
+                      <span class="guide__plan-icon" aria-hidden="true"><IconDeviceMobile :size="20" /></span>
+                      <strong>{{ plan.name }}</strong>
+                      <span class="guide__plan-price">{{ $t(plan.weekly ? 'dashboard.guide.priceWeek' : 'dashboard.guide.priceMonth', { price: plan.price }) }}</span>
+                    </div>
+                    <p>{{ $t(`dashboard.guide.${plan.description}`) }}</p>
+                    <ul><li v-for="feature in plan.features" :key="feature">{{ $t(`dashboard.guide.${feature}`) }}</li></ul>
+                    <a v-if="plan.message" class="guide__plan-link" :href="smsHref(plan)"><IconMessage :size="15" /> {{ $t('dashboard.guide.sms', { message: plan.message, number: plan.number }) }}</a>
+                    <span v-else class="guide__plan-link"><IconInfoCircle :size="15" /> {{ $t('dashboard.guide.checkCarrier') }}</span>
+                  </article>
+                </div>
+                <p class="guide__disclaimer">{{ $t('dashboard.guide.carrierDisclaimer') }}</p>
+              </template>
+
+              <template v-else-if="step === 4">
+                <span class="guide__section-number">2/3</span>
+                <h2 :id="titleId" ref="stepTitle" class="guide__title" tabindex="-1">{{ $t('dashboard.guide.deviceTitle') }}</h2>
+                <p :id="descriptionId" class="guide__description">{{ $t('dashboard.guide.deviceDescription') }}</p>
+                <div class="guide__devices">
+                  <button v-for="item in devices" :key="item.id" type="button" class="guide__device" :class="{ 'is-current': knownDevice === item.id }" @click="chooseDevice(item.id)">
+                    <span class="guide__device-icon" :class="`guide__device-icon--${item.id}`"><component :is="item.icon" :size="30" stroke-width="1.6" /></span>
+                    <strong>{{ item.name }}</strong><span>{{ $t(`dashboard.guide.${item.description}`) }}</span><IconArrowRight class="guide__device-arrow" :size="17" />
+                  </button>
+                </div>
+                <button type="button" class="guide__button guide__button--text guide__docs-link" @click="$emit('start')"><IconFileText :size="18" /> {{ $t('dashboard.guide.finishDocs') }}</button>
+              </template>
+
+              <template v-else-if="step === 5">
+                <span class="guide__section-number">3/3</span>
+                <h2 :id="titleId" ref="stepTitle" class="guide__title" tabindex="-1">{{ $t('dashboard.guide.appTitle', { device: selectedDevice.name }) }}</h2>
+                <p :id="descriptionId" class="guide__description">{{ $t('dashboard.guide.appDescription') }}</p>
+                <div v-if="availableApps.length" class="guide__apps">
+                  <button v-for="app in availableApps" :key="app.id" type="button" class="guide__app" @click="chooseApp(app)">
+                    <span class="guide__app-icon" :class="`guide__app-icon--${app.id}`">{{ app.initial }}</span>
+                    <span class="guide__app-copy"><strong>{{ app.name }}</strong><span>{{ $t(`dashboard.guide.${app.description}`) }}</span><small v-if="app.oneTap"><IconCheck :size="14" /> {{ $t('dashboard.guide.appOneTap') }}</small></span>
+                    <IconArrowRight class="guide__app-arrow" :size="19" />
+                  </button>
+                </div>
+                <template v-else>
+                  <p class="guide__disclaimer">{{ $t('dashboard.guide.noApps') }}</p>
+                  <button type="button" class="guide__button guide__button--secondary guide__docs-link" @click="$emit('start')"><IconFileText :size="18" /> {{ $t('dashboard.guide.finishDocs') }}</button>
+                </template>
+              </template>
+
+              <template v-else-if="step === 6">
+                <span class="guide__section-number">{{ selectedDevice.name }}</span>
+                <h2 :id="titleId" ref="stepTitle" class="guide__title" tabindex="-1">{{ $t('dashboard.guide.installTitle', { app: selectedApp.name }) }}</h2>
+                <p :id="descriptionId" class="guide__description">{{ $t(`dashboard.guide.${selectedApp.description}`) }}</p>
+                <div class="guide__install">
+                  <div class="guide__install-main">
+                    <div class="guide__selected-app"><span class="guide__app-icon" :class="`guide__app-icon--${selectedApp.id}`">{{ selectedApp.initial }}</span><div><strong>{{ selectedApp.name }}</strong><span>{{ selectedDevice.name }}</span></div></div>
+                    <div class="guide__install-actions">
+                      <button v-if="selectedApp.oneTap" type="button" class="guide__action is-primary" @click="importApp">
+                        <span class="guide__action-icon"><IconLink :size="18" /></span>
+                        <span class="guide__action-label">{{ $t('dashboard.guide.installImport', { app: selectedApp.name }) }}</span>
+                        <IconArrowRight class="guide__action-arrow" :size="17" />
+                      </button>
+                      <button type="button" class="guide__action" :class="{ 'is-primary': !selectedApp.oneTap, 'is-success': copied }" @click="copySubscription">
+                        <span class="guide__action-icon"><IconCheck v-if="copied" :size="18" stroke-width="2.4" /><IconCopy v-else :size="18" /></span>
+                        <span class="guide__action-label">{{ $t('dashboard.guide.installCopy') }}</span>
+                      </button>
+                      <a v-if="selectedApp.url" class="guide__action" :href="selectedApp.url" target="_blank" rel="noopener noreferrer">
+                        <span class="guide__action-icon"><IconDownload :size="18" /></span>
+                        <span class="guide__action-label">{{ $t('dashboard.guide.installDownload', { app: selectedApp.name }) }}</span>
+                        <IconArrowRight class="guide__action-arrow" :size="17" />
+                      </a>
+                      <button v-else type="button" class="guide__action" @click="downloadApp">
+                        <span class="guide__action-icon"><IconDownload :size="18" /></span>
+                        <span class="guide__action-label">{{ $t('dashboard.guide.installDownload', { app: selectedApp.name }) }}</span>
+                      </button>
+                    </div>
+                    <p v-if="actionMessage" class="guide__action-message" role="status" aria-live="polite">{{ $t(`dashboard.guide.${actionMessage}`) }}</p>
                   </div>
-                  <p v-if="actionMessage" class="guide__action-message" role="status" aria-live="polite">{{ $t(`dashboard.guide.${actionMessage}`) }}</p>
                   <ol class="guide__instructions">
                     <li v-for="number in 3" :key="number"><span class="guide__instruction-number">{{ number }}</span><div><strong>{{ $t(`dashboard.guide.installStep${number}`) }}</strong><p>{{ $t(`dashboard.guide.installStep${number}Description`, { app: selectedApp.name }) }}</p></div></li>
                   </ol>
-                  <button type="button" class="guide__button guide__button--primary guide__button--wide" @click="changeStep(7)"><IconCheck :size="18" /> {{ $t('dashboard.guide.installDone') }}</button>
-                </template>
+                </div>
+              </template>
 
-                <template v-else>
-                  <div class="guide__hero-symbol guide__hero-symbol--success" aria-hidden="true"><IconCheck :size="38" stroke-width="1.8" /></div>
-                  <h2 :id="titleId" ref="stepTitle" class="guide__title" tabindex="-1">{{ $t('dashboard.guide.finishTitle') }}</h2>
-                  <p :id="descriptionId" class="guide__description">{{ $t('dashboard.guide.finishDescription') }}</p>
-                  <div class="guide__hero-actions">
-                    <button type="button" class="guide__button guide__button--primary" @click="$emit('close')"><IconCheck :size="18" /> {{ $t('dashboard.guide.finishClose') }}</button>
-                    <button type="button" class="guide__button guide__button--secondary" @click="$emit('start')"><IconFileText :size="18" /> {{ $t('dashboard.guide.finishDocs') }}</button>
-                    <button type="button" class="guide__button guide__button--text" @click="changeStep(1)"><IconRefresh :size="18" /> {{ $t('dashboard.guide.finishRestart') }}</button>
-                  </div>
-                </template>
-              </div>
-            </Transition>
-          </div>
+              <template v-else>
+                <div class="guide__hero-symbol guide__hero-symbol--success" aria-hidden="true"><IconCheck :size="38" stroke-width="1.8" /></div>
+                <h2 :id="titleId" ref="stepTitle" class="guide__title" tabindex="-1">{{ $t('dashboard.guide.finishTitle') }}</h2>
+                <p :id="descriptionId" class="guide__description">{{ $t('dashboard.guide.finishDescription') }}</p>
+                <div class="guide__hero-actions">
+                  <button type="button" class="guide__button guide__button--primary" @click="$emit('close')"><IconCheck :size="18" /> {{ $t('dashboard.guide.finishClose') }}</button>
+                  <button type="button" class="guide__button guide__button--secondary" @click="$emit('start')"><IconFileText :size="18" /> {{ $t('dashboard.guide.finishDocs') }}</button>
+                  <button type="button" class="guide__button guide__button--text" @click="changeStep(1)"><IconRefresh :size="18" /> {{ $t('dashboard.guide.finishRestart') }}</button>
+                </div>
+              </template>
+            </div>
+          </Transition>
         </div>
+
+        <footer v-if="step === 3 || step === 6" class="guide__footer">
+          <button v-if="step === 3" type="button" class="guide__button guide__button--primary guide__button--wide" @click="continueFromCarrier">{{ $t('dashboard.guide.carrierContinue') }} <IconArrowRight :size="18" /></button>
+          <button v-else type="button" class="guide__button guide__button--primary guide__button--wide" @click="changeStep(7)"><IconCheck :size="18" /> {{ $t('dashboard.guide.installDone') }}</button>
+        </footer>
       </section>
     </div>
   </Teleport>
@@ -155,27 +179,26 @@
 <script>
 import { computed, nextTick, onBeforeUnmount, ref, useId, watch } from 'vue';
 import {
-  IconAlertTriangle, IconArrowLeft, IconArrowRight, IconBrandAndroid, IconBrandApple,
-  IconBrandWindows, IconCheck, IconCopy, IconDeviceMobile, IconDownload, IconFileText,
-  IconInfoCircle, IconLink, IconMessage, IconRefresh, IconShieldLock, IconShoppingCart, IconX
+  IconAlertTriangle, IconArrowLeft, IconArrowRight, IconCheck, IconCopy, IconDeviceMobile, IconDownload, IconFileText, IconBrandAndroid, IconBrandApple, IconBrandWindows,
+  IconInfoCircle, IconLink, IconMessage, IconRefresh, IconShieldLock, IconShoppingCart, IconStar, IconX
 } from '@tabler/icons-vue';
-
+// `color` là màu thương hiệu nhà mạng, dùng làm điểm nhấn cho phần chọn gói.
 const carriers = [
-  { id: 'vinaphone', name: 'Vinaphone' },
-  { id: 'viettel', name: 'Viettel' },
-  { id: 'mobifone', name: 'Mobifone' }
+  { id: 'vinaphone', name: 'Vinaphone', color: '#1a82e2' },
+  { id: 'viettel', name: 'Viettel', color: '#e5322d' },
+  { id: 'mobifone', name: 'Mobifone', color: '#0f9fd8' }
 ];
 
 // Package details come from the supplied reference images and may change.
 const plans = {
-    viettel: [
-    { name: 'T15KN', price: '15.000', weekly: true, description: 'weeklyDescription', features: ['weeklyFeature1', 'weeklyFeature2'], message: 'T15KN', number: '191' },
+  viettel: [
+    { name: 'T15KN', price: '15.000', weekly: true, popular: true, description: 'weeklyDescription', features: ['weeklyFeature1', 'weeklyFeature2'], message: 'T15KN', number: '191' },
     { name: 'TikTok 50K', price: '50.000', description: 'tiktokDescription', features: ['tiktokFeature1', 'tiktokFeature2'], message: 'T50K', number: '191' },
     { name: 'MXH100', price: '100.000', description: 'mxhDescription', features: ['mxhFeature'] }
   ],
   vinaphone: [
     { name: '0 NỀN', price: '0', description: 'zeroDescription', features: ['zeroFeature'] },
-    { name: 'TK30', price: '30.000', description: 'tkDescription', features: ['tkFeature1', 'tkFeature2'], message: 'TK30', number: '888' }
+    { name: 'TK30', price: '30.000', popular: true, description: 'tkDescription', features: ['tkFeature1', 'tkFeature2'], message: 'TK30', number: '888' }
   ],
   mobifone: [
     { name: 'DK TIK30', price: '50.000', description: 'mobifoneDescription', features: ['mobifoneFeature1', 'mobifoneFeature2'], message: 'DK TIK30', number: '9199' }
@@ -188,16 +211,37 @@ const devices = [
   { id: 'windows', name: 'Windows', description: 'windowsDescription', icon: IconBrandWindows }
 ];
 
+// `url`: link tải app theo nền tảng (hãy kiểm tra lại trước khi phát hành).
+// `oneTap`: app hỗ trợ nhập link đăng ký bằng một chạm (khớp logic trong importApp).
 const apps = {
   android: [
-    { id: 'v2rayng', name: 'V2rayNG', initial: 'V', description: 'appV2rayDescription' },
-    { id: 'happ', name: 'Happ', initial: 'H', description: 'appHappDescription' }
+    { id: 'v2rayng', name: 'V2rayNG', initial: 'V', description: 'appV2rayDescription', oneTap: true, url: 'https://play.google.com/store/apps/details?id=com.v2ray.ang' },
+    { id: 'happ', name: 'Happ', initial: 'H', description: 'appHappDescription', url: 'https://play.google.com/store/apps/details?id=com.happproxy' }
   ],
   ios: [
-    { id: 'shadowrocket', name: 'Shadowrocket', initial: 'S', description: 'appShadowrocketDescription' },
-    { id: 'happ', name: 'Happ', initial: 'H', description: 'appHappDescription' }
+    { id: 'shadowrocket', name: 'Shadowrocket', initial: 'S', description: 'appShadowrocketDescription', oneTap: true, url: 'https://apps.apple.com/app/shadowrocket/id932747118' },
+    { id: 'happ', name: 'Happ', initial: 'H', description: 'appHappDescription', url: 'https://apps.apple.com/app/happ-proxy-utility/id6504287215' }
   ],
-  windows: []
+  windows: [
+    { id: 'v2rayn', name: 'v2rayN', initial: 'N', description: 'appV2rayNDescription', url: 'https://github.com/2dust/v2rayN/releases/latest' }
+  ]
+};
+
+// Nhớ nhà mạng / thiết bị đã chọn cho lần mở sau.
+const STORAGE_KEY = 'instruct-modal:prefs';
+const readPrefs = () => {
+  try { return JSON.parse(localStorage.getItem(STORAGE_KEY)) || {}; } catch (error) { return {}; }
+};
+const writePrefs = (patch) => {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...readPrefs(), ...patch })); } catch (error) { /* bỏ qua */ }
+};
+const detectDevice = () => {
+  if (typeof navigator === 'undefined') return null;
+  const ua = navigator.userAgent || '';
+  if (/android/i.test(ua)) return 'android';
+  if (/iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) return 'ios';
+  if (/windows/i.test(ua)) return 'windows';
+  return null;
 };
 
 export default {
@@ -205,7 +249,7 @@ export default {
   components: {
     IconAlertTriangle, IconArrowLeft, IconArrowRight, IconCheck, IconCopy, IconDeviceMobile,
     IconDownload, IconFileText, IconInfoCircle, IconLink, IconMessage, IconRefresh,
-    IconShieldLock, IconShoppingCart, IconX
+    IconShieldLock, IconShoppingCart, IconStar, IconX
   },
   props: {
     show: { type: Boolean, default: false },
@@ -224,6 +268,8 @@ export default {
     const device = ref('android');
     const selectedApp = ref(apps.android[0]);
     const actionMessage = ref('');
+    const knownDevice = ref(null);
+    const copied = ref(false);
     const titleId = useId();
     const descriptionId = useId();
     const milestones = [
@@ -232,10 +278,28 @@ export default {
       { key: 'journeyConnect', icon: IconShieldLock }
     ];
     const activeMilestone = computed(() => step.value < 4 ? 0 : step.value < 6 ? 1 : 2);
-    const carrierPlans = computed(() => plans[carrier.value]);
+    // Gói phổ biến lên đầu; các gói còn lại giữ nguyên thứ tự trong file cấu hình.
+    const carrierPlans = computed(() => [...plans[carrier.value]].sort((x, y) => Number(!!y.popular) - Number(!!x.popular)));
+    const carrierIndex = computed(() => carriers.findIndex((item) => item.id === carrier.value));
+    const carrierStyle = computed(() => ({
+      '--carrier': carriers[carrierIndex.value]?.color,
+      '--carrier-index': carrierIndex.value
+    }));
     const selectedDevice = computed(() => devices.find((item) => item.id === device.value));
     const availableApps = computed(() => apps[device.value]);
     let previousFocus = null;
+    let copiedTimer = null;
+    let bodyOverflow = null;
+    const lockScroll = () => {
+      if (bodyOverflow !== null) return;
+      bodyOverflow = document.body.style.overflow;
+      document.body.style.overflow = 'hidden';
+    };
+    const unlockScroll = () => {
+      if (bodyOverflow === null) return;
+      document.body.style.overflow = bodyOverflow;
+      bodyOverflow = null;
+    };
 
     const changeStep = (nextStep) => {
       if (transitioning.value || nextStep === step.value) return;
@@ -245,10 +309,18 @@ export default {
       stepDirection.value = nextStep > step.value ? 'guide-forward' : 'guide-backward';
       step.value = nextStep;
       actionMessage.value = '';
+      copied.value = false;
       if (scrollArea.value) scrollArea.value.scrollTop = 0;
     };
+    const selectCarrier = (id) => {
+      carrier.value = id;
+      writePrefs({ carrier: id });
+    };
+    const continueFromCarrier = () => changeStep(knownDevice.value ? 5 : 4);
     const chooseDevice = (id) => {
       device.value = id;
+      knownDevice.value = id;
+      writePrefs({ device: id });
       selectedApp.value = apps[id][0] || apps.android[0];
       changeStep(5);
     };
@@ -308,6 +380,9 @@ export default {
           }
         }
         actionMessage.value = 'copySuccess';
+        copied.value = true;
+        clearTimeout(copiedTimer);
+        copiedTimer = setTimeout(() => { copied.value = false; }, 2200);
       } catch (error) {
         actionMessage.value = 'copyError';
       }
@@ -349,27 +424,34 @@ export default {
         step.value = 1;
         stepDirection.value = 'guide-forward';
         transitioning.value = false;
-        carrier.value = 'vinaphone';
-        device.value = 'android';
-        selectedApp.value = apps.android[0];
+        const prefs = readPrefs();
+        carrier.value = carriers.some((item) => item.id === prefs.carrier) ? prefs.carrier : 'vinaphone';
+        const remembered = devices.some((item) => item.id === prefs.device) ? prefs.device : null;
+        knownDevice.value = remembered || detectDevice();
+        device.value = knownDevice.value || 'android';
+        selectedApp.value = apps[device.value][0] || apps.android[0];
         actionMessage.value = '';
         previousFocus = document.activeElement;
         document.addEventListener('keydown', handleKeydown);
+        lockScroll();
         nextTick(() => { if (props.show) closeButton.value?.focus(); });
       } else {
         document.removeEventListener('keydown', handleKeydown);
+        unlockScroll();
         restoreFocus();
       }
     }, { immediate: true, flush: 'post' });
     onBeforeUnmount(() => {
+      clearTimeout(copiedTimer);
       document.removeEventListener('keydown', handleKeydown);
+      unlockScroll();
       restoreFocus();
     });
 
     return {
       dialog, scrollArea, closeButton, stepTitle, step, stepDirection, transitioning, titleId, descriptionId,
-      milestones, activeMilestone, carriers, carrier, carrierPlans, devices, selectedDevice,
-      availableApps, selectedApp, actionMessage, changeStep, chooseDevice, chooseApp, focusStep, smsHref,
+      milestones, activeMilestone, carriers, carrier, carrierPlans, carrierStyle, devices, selectedDevice,
+      availableApps, selectedApp, actionMessage, knownDevice, copied, changeStep, selectCarrier, continueFromCarrier, chooseDevice, chooseApp, focusStep, smsHref,
       downloadApp, importApp, copySubscription
     };
   }
@@ -386,162 +468,328 @@ export default {
   justify-content: center;
   box-sizing: border-box;
   padding: 22px;
-  background: rgba(5, 10, 22, 0.7);
-  -webkit-backdrop-filter: blur(10px);
-  backdrop-filter: blur(10px);
+  background: rgba(5, 10, 22, 0.66);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
 }
 
 .guide {
-  position: relative;
-  display: grid;
-  grid-template-columns: 228px minmax(0, 1fr);
-  width: min(900px, 100%);
-  max-height: min(780px, 100%);
-  min-height: min(550px, 100%);
-  overflow: hidden;
-  border: 1px solid var(--border-color, rgba(255, 255, 255, 0.1));
-  border-radius: 26px;
-  background: var(--card-background, #1e1e1e);
-  color: var(--text-color, #fff);
-  box-shadow: 0 32px 100px rgba(0, 0, 0, 0.4);
-}
-
-.guide__journey {
+  --g-accent: var(--theme-color, #4f86f7);
+  --g-accent-rgb: var(--theme-color-rgb, 79, 134, 247);
+  --g-border: var(--border-color, rgba(255, 255, 255, 0.1));
+  --g-muted: var(--secondary-text-color, #a7afbd);
+  --g-surface: rgba(var(--g-accent-rgb), 0.04);
+  --g-card: var(--card-background, #1e1e1e);
   position: relative;
   display: flex;
   flex-direction: column;
+  width: min(720px, 100%);
+  max-height: min(780px, 100%);
+  min-height: min(540px, 100%);
   overflow: hidden;
-  padding: 30px 23px;
-  background: linear-gradient(155deg, rgba(var(--theme-color-rgb, 79, 134, 247), 0.23), rgba(var(--theme-color-rgb, 79, 134, 247), 0.04) 80%);
-  border-inline-end: 1px solid var(--border-color, rgba(255, 255, 255, 0.1));
+  border: 1px solid var(--g-border);
+  border-radius: 22px;
+  background: var(--g-card);
+  color: var(--text-color, #fff);
+  box-shadow: 0 30px 90px rgba(0, 0, 0, 0.38);
+  animation: guide-in 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
-.guide__emblem, .guide__hero-symbol, .guide__milestone-icon, .guide__plan-icon, .guide__device-icon, .guide__app-icon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex: none;
-  color: var(--theme-color, #4f86f7);
-  background: rgba(var(--theme-color-rgb, 79, 134, 247), 0.13);
-}
-.guide__emblem { width: 50px; height: 50px; border-radius: 16px; }
-.guide__journey-copy { margin-top: 35px; }
-.guide__eyebrow, .guide__section-number { color: var(--secondary-text-color, #a7afbd); font-size: 10px; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; }
-.guide__eyebrow--accent, .guide__section-number { color: var(--theme-color, #4f86f7); }
-.guide__journey h2 { margin: 9px 0; font-size: 22px; line-height: 1.25; }
-.guide__journey p { margin: 0; color: var(--secondary-text-color, #a7afbd); font-size: 13px; line-height: 1.6; }
-.guide__route { display: grid; gap: 12px; margin-top: 38px; }
-.guide__milestone { display: flex; align-items: center; gap: 10px; color: var(--secondary-text-color, #a7afbd); font-size: 13px; font-weight: 600; }
-.guide__milestone.is-active { color: var(--text-color, #fff); }
-.guide__milestone-icon { width: 34px; height: 34px; border-radius: 11px; opacity: 0.55; }
-.guide__milestone.is-active .guide__milestone-icon, .guide__milestone.is-done .guide__milestone-icon { opacity: 1; }
-.guide__milestone-check { margin-inline-start: auto; color: var(--theme-color, #4f86f7); }
-.guide__decoration { position: absolute; right: -84px; bottom: -90px; width: 250px; height: 250px; border: 1px solid rgba(var(--theme-color-rgb, 79, 134, 247), 0.18); border-radius: 50%; pointer-events: none; }
-.guide__decoration span { position: absolute; inset: 25px; border: 1px solid rgba(var(--theme-color-rgb, 79, 134, 247), 0.15); border-radius: 50%; }
-.guide__decoration span:nth-child(2) { inset: 50px; }
-.guide__decoration span:nth-child(3) { inset: 75px; background: rgba(var(--theme-color-rgb, 79, 134, 247), 0.08); }
+/* ---------- Thanh tiến trình mảnh trên cùng ---------- */
+.guide__bar { position: absolute; inset: 0 0 auto; z-index: 2; height: 3px; background: rgba(var(--g-accent-rgb), 0.12); }
+.guide__bar span { display: block; height: 100%; background: var(--g-accent); border-radius: 0 3px 3px 0; transition: width 0.4s cubic-bezier(0.3, 0.7, 0.2, 1); }
 
-.guide__main { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
-.guide__header { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 20px 26px 15px; }
-.guide__header-leading { display: flex; align-items: center; gap: 13px; min-width: 0; }
-.guide__icon-button { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 40px; height: 40px; padding: 0; border: 1px solid var(--border-color, rgba(255, 255, 255, 0.1)); border-radius: 13px; color: var(--secondary-text-color, #a7afbd); background: transparent; cursor: pointer; }
-.guide__icon-button:hover { color: var(--text-color, #fff); background: rgba(var(--theme-color-rgb, 79, 134, 247), 0.1); }
-.guide__progress-info { display: grid; gap: 7px; color: var(--secondary-text-color, #a7afbd); font-size: 11px; font-weight: 700; }
-.guide__progress { display: flex; gap: 4px; }
-.guide__progress span { width: 21px; height: 4px; border-radius: 4px; background: rgba(var(--theme-color-rgb, 79, 134, 247), 0.18); transition: background 0.25s; }
-.guide__progress span.is-filled { background: var(--theme-color, #4f86f7); }
-.guide__scroll { min-height: 0; flex: 1; overflow-y: auto; overscroll-behavior: contain; }
-.guide__content { box-sizing: border-box; padding: 28px 32px 34px; }
-.guide__hero-symbol { width: 76px; height: 76px; margin-bottom: 24px; border: 1px solid rgba(var(--theme-color-rgb, 79, 134, 247), 0.2); border-radius: 25px; box-shadow: 0 12px 30px rgba(var(--theme-color-rgb, 79, 134, 247), 0.12); }
-.guide__hero-symbol--cart { border-radius: 22px 28px 22px 28px; }
-.guide__hero-symbol--success { color: #20b978; background: rgba(32, 185, 120, 0.12); border-color: rgba(32, 185, 120, 0.2); }
-.guide__title { margin: 8px 0 0; font-size: clamp(22px, 3vw, 30px); line-height: 1.25; letter-spacing: -0.025em; }
+/* ---------- Header: vạch sóng + tên hành trình ---------- */
+.guide__header { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 18px 20px 0 24px; }
+.guide__header-leading { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.guide__icon-button {
+  display: inline-flex; align-items: center; justify-content: center; flex: none;
+  width: 40px; height: 40px; padding: 0;
+  border: 1px solid var(--g-border); border-radius: 12px;
+  color: var(--g-muted); background: transparent; cursor: pointer;
+  transition: color 0.2s, background 0.2s, border-color 0.2s;
+}
+.guide__icon-button:hover { color: var(--text-color, #fff); background: rgba(var(--g-accent-rgb), 0.1); border-color: rgba(var(--g-accent-rgb), 0.35); }
+.guide__brand { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.guide__signal { display: inline-flex; align-items: flex-end; gap: 3px; flex: none; height: 24px; }
+.guide__signal i { display: block; width: 6px; border-radius: 2px; background: rgba(var(--g-accent-rgb), 0.2); transition: background 0.35s; }
+.guide__signal i:nth-child(1) { height: 9px; }
+.guide__signal i:nth-child(2) { height: 16px; }
+.guide__signal i:nth-child(3) { height: 24px; }
+.guide__signal i.is-on { background: var(--g-accent); }
+.guide__brand-copy { display: grid; gap: 1px; min-width: 0; line-height: 1.3; }
+.guide__brand-copy strong { font-size: 14px; }
+.guide__brand-copy span { color: var(--g-muted); font-size: 12px; }
+
+/* ---------- Stepper ngang ---------- */
+.guide__stepper { display: flex; align-items: center; margin: 0; padding: 16px 24px 16px; list-style: none; border-bottom: 1px solid var(--g-border); }
+.guide__stepper li { display: flex; align-items: center; gap: 10px; flex: none; color: var(--g-muted); font-size: 13px; font-weight: 600; transition: color 0.25s; }
+.guide__stepper li:not(:last-child) { flex: 1; }
+.guide__stepper li:not(:last-child)::after { content: ''; flex: 1; height: 2px; min-width: 14px; margin-inline: 12px; border-radius: 2px; background: rgba(var(--g-accent-rgb), 0.18); transition: background 0.35s; }
+.guide__stepper li.is-done::after { background: var(--g-accent); }
+.guide__stepper li.is-active, .guide__stepper li.is-done { color: var(--text-color, #fff); }
+.guide__stepper-icon {
+  display: inline-flex; align-items: center; justify-content: center; flex: none;
+  width: 32px; height: 32px; border-radius: 50%;
+  color: var(--g-muted); background: var(--g-card);
+  box-shadow: inset 0 0 0 1.5px rgba(var(--g-accent-rgb), 0.26);
+  transition: background 0.25s, color 0.25s, box-shadow 0.25s;
+}
+.guide__stepper li.is-active .guide__stepper-icon { color: var(--g-accent); box-shadow: inset 0 0 0 2px var(--g-accent), 0 0 0 4px rgba(var(--g-accent-rgb), 0.14); }
+.guide__stepper li.is-done .guide__stepper-icon { color: #fff; background: var(--g-accent); box-shadow: none; }
+.guide__stepper-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ---------- Nội dung ---------- */
+.guide__scroll { min-height: 0; flex: 1; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+.guide__content { box-sizing: border-box; padding: 28px 32px 30px; }
+.guide__content--hero { display: flex; flex-direction: column; align-items: center; padding-block: 38px 40px; text-align: center; }
+.guide__eyebrow, .guide__section-number { color: var(--g-muted); font-size: 12.5px; font-weight: 600; letter-spacing: 0.02em; }
+.guide__eyebrow--accent, .guide__section-number { color: var(--g-accent); }
+.guide__title { margin: 6px 0 0; font-size: clamp(22px, 3.2vw, 30px); line-height: 1.25; letter-spacing: -0.02em; text-wrap: balance; }
+.guide__title { overflow-wrap: anywhere; }
 .guide__title:focus { outline: none; }
-.guide__description { max-width: 510px; margin: 10px 0 24px; color: var(--secondary-text-color, #a7afbd); font-size: 14px; line-height: 1.65; }
-.guide__hero-actions, .guide__install-actions { display: flex; flex-wrap: wrap; gap: 10px; }
-.guide__hero-actions { margin-top: 30px; }
-.guide__button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; padding: 11px 17px; border: 1px solid transparent; border-radius: 13px; font: inherit; font-size: 13px; font-weight: 700; line-height: 1.4; cursor: pointer; transition: transform 0.2s, background 0.2s, box-shadow 0.2s; }
-.guide__button:hover { transform: translateY(-2px); }
-.guide__button--primary { color: #fff; background: var(--theme-color, #4f86f7); box-shadow: 0 8px 20px rgba(var(--theme-color-rgb, 79, 134, 247), 0.2); }
-.guide__button--secondary { color: var(--text-color, #fff); background: rgba(var(--theme-color-rgb, 79, 134, 247), 0.05); border-color: var(--border-color, rgba(255, 255, 255, 0.12)); }
-.guide__button--text { color: var(--secondary-text-color, #a7afbd); background: transparent; }
-.guide__docs-link { margin-top: 15px; }
-.guide__button--wide { width: 100%; margin-top: 20px; }
+.guide__description { max-width: 54ch; margin: 10px 0 22px; color: var(--g-muted); font-size: 14px; line-height: 1.7; }
+.guide__content--hero .guide__description { max-width: 46ch; margin-bottom: 0; }
 
-.guide__carriers { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; padding: 4px; border-radius: 14px; background: rgba(var(--theme-color-rgb, 79, 134, 247), 0.07); }
-.guide__carrier { min-width: 0; padding: 11px 5px; border: 1px solid transparent; border-radius: 11px; background: transparent; color: var(--secondary-text-color, #a7afbd); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
-.guide__carrier.is-selected { color: var(--text-color, #fff); background: var(--card-background, #1e1e1e); border-color: var(--border-color, rgba(255, 255, 255, 0.1)); box-shadow: 0 3px 10px rgba(0, 0, 0, 0.08); }
-.guide__notice { display: flex; align-items: flex-start; gap: 10px; margin: 15px 0; padding: 12px 14px; border: 1px solid rgba(232, 150, 31, 0.3); border-radius: 12px; background: rgba(232, 150, 31, 0.08); font-size: 12px; line-height: 1.5; }
-.guide__notice svg { flex: none; color: #e8961f; }
-.guide__plans, .guide__apps { display: grid; gap: 10px; }
-.guide__plan { display: flex; gap: 13px; padding: 15px; border: 1px solid var(--border-color, rgba(255, 255, 255, 0.1)); border-radius: 15px; background: rgba(var(--theme-color-rgb, 79, 134, 247), 0.025); }
-.guide__plan-icon { width: 38px; height: 38px; border-radius: 12px; }
-.guide__plan-content { min-width: 0; flex: 1; }
-.guide__plan-heading { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 10px; font-size: 14px; }
-.guide__plan-heading span { color: var(--theme-color, #4f86f7); font-size: 12px; font-weight: 700; }
-.guide__plan-content p { margin: 4px 0; color: var(--secondary-text-color, #a7afbd); font-size: 12px; }
-.guide__plan-content ul { margin: 9px 0; padding-inline-start: 16px; font-size: 12px; line-height: 1.6; }
-.guide__plan-content li::marker { color: var(--theme-color, #4f86f7); }
-.guide__plan-link { display: inline-flex; align-items: center; gap: 6px; color: var(--theme-color, #4f86f7); font-size: 12px; text-decoration: none; }
-.guide__plan-link[href]:hover { text-decoration: underline; }
-.guide__disclaimer { margin: 12px 0 0; color: var(--secondary-text-color, #a7afbd); font-size: 11px; line-height: 1.5; }
+.guide__hero-symbol {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 84px; height: 84px; margin-bottom: 36px; border-radius: 50%;
+  color: var(--g-accent); background: rgba(var(--g-accent-rgb), 0.14);
+  box-shadow: 0 0 0 11px rgba(var(--g-accent-rgb), 0.07), 0 0 0 24px rgba(var(--g-accent-rgb), 0.035);
+  animation: guide-pop 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.guide__hero-symbol--success { color: #20b978; background: rgba(32, 185, 120, 0.14); box-shadow: 0 0 0 11px rgba(32, 185, 120, 0.08), 0 0 0 24px rgba(32, 185, 120, 0.04); animation: guide-pop 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both, guide-pulse 1.1s ease-out 0.5s 1; }
 
-.guide__devices { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
-.guide__device { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 9px; min-height: 160px; padding: 17px; border: 1px solid var(--border-color, rgba(255, 255, 255, 0.1)); border-radius: 16px; text-align: start; color: var(--text-color, #fff); background: rgba(var(--theme-color-rgb, 79, 134, 247), 0.025); font: inherit; cursor: pointer; transition: transform 0.2s, border-color 0.2s, background 0.2s; }
-.guide__device:hover, .guide__app:hover { transform: translateY(-2px); border-color: rgba(var(--theme-color-rgb, 79, 134, 247), 0.55); background: rgba(var(--theme-color-rgb, 79, 134, 247), 0.07); }
-.guide__device-icon { width: 48px; height: 48px; border-radius: 15px; }
-.guide__device-icon--android { color: #20b978; background: rgba(32, 185, 120, 0.11); }
-.guide__device-icon--ios { color: var(--text-color, #fff); background: rgba(var(--theme-color-rgb, 79, 134, 247), 0.09); }
-.guide__device strong { font-size: 14px; }
-.guide__device > span:not(.guide__device-icon) { color: var(--secondary-text-color, #a7afbd); font-size: 12px; line-height: 1.4; }
-.guide__device-arrow { position: absolute; top: 20px; right: 15px; color: var(--secondary-text-color, #a7afbd); }
-.guide__app { display: flex; align-items: center; gap: 14px; width: 100%; padding: 15px; border: 1px solid var(--border-color, rgba(255, 255, 255, 0.1)); border-radius: 15px; color: var(--text-color, #fff); background: rgba(var(--theme-color-rgb, 79, 134, 247), 0.025); text-align: start; font: inherit; cursor: pointer; transition: transform 0.2s, border-color 0.2s, background 0.2s; }
-.guide__app-icon { width: 48px; height: 48px; border-radius: 15px; font-size: 20px; font-weight: 800; }
-.guide__app-icon--hypex { color: #fff; background: #2374db; }
-.guide__app-icon--happ { color: #fff; background: #735add; }
-.guide__app-icon--shadowrocket { color: #fff; background: #3a86d1; }
+/* ---------- Buttons ---------- */
+.guide__hero-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 30px; }
+.guide__button {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: 46px; padding: 11px 20px;
+  border: 1px solid transparent; border-radius: 12px;
+  font: inherit; font-size: 13.5px; font-weight: 700; line-height: 1.4; cursor: pointer;
+  transition: transform 0.15s, background 0.2s, border-color 0.2s, box-shadow 0.2s, filter 0.2s;
+}
+a.guide__button { text-decoration: none; }
+.guide__button:active { transform: scale(0.98); }
+.guide__button--primary { color: #fff; background: var(--g-accent); box-shadow: 0 6px 18px rgba(var(--g-accent-rgb), 0.28); }
+.guide__button--primary:hover { filter: brightness(1.07); box-shadow: 0 8px 24px rgba(var(--g-accent-rgb), 0.4); }
+.guide__button--secondary { color: var(--text-color, #fff); background: var(--g-surface); border-color: var(--g-border); }
+.guide__button--secondary:hover { border-color: rgba(var(--g-accent-rgb), 0.5); background: rgba(var(--g-accent-rgb), 0.09); }
+.guide__button--text { color: var(--g-muted); background: transparent; }
+.guide__button--text:hover { color: var(--text-color, #fff); }
+.guide__docs-link { margin-top: 16px; margin-inline-start: -10px; }
+.guide__button--wide { width: 100%; }
+
+/* ---------- Footer cố định ---------- */
+.guide__footer { flex: none; padding: 14px 24px calc(16px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--g-border); background: var(--g-card); }
+
+/* ---------- Chọn nhà mạng ---------- */
+.guide__carriers {
+  --carrier: var(--g-accent);
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  padding: 4px;
+  border: 1px solid var(--g-border);
+  border-radius: 14px;
+  background: rgba(var(--g-accent-rgb), 0.06);
+}
+.guide__carriers::before {
+  content: '';
+  position: absolute;
+  top: 4px; bottom: 4px; inset-inline-start: 4px;
+  width: calc((100% - 8px) / 3);
+  border-radius: 10px;
+  background: var(--g-card);
+  box-shadow: inset 0 0 0 1.5px var(--carrier), 0 4px 12px rgba(0, 0, 0, 0.14);
+  transform: translateX(calc(var(--carrier-index, 0) * 100%));
+  transition: transform 0.3s cubic-bezier(0.3, 0.8, 0.2, 1), box-shadow 0.3s;
+}
+[dir='rtl'] .guide__carriers::before { transform: translateX(calc(var(--carrier-index, 0) * -100%)); }
+.guide__carrier { position: relative; min-width: 0; padding: 11px 6px; border: 0; border-radius: 10px; background: transparent; color: var(--g-muted); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; transition: color 0.2s; }
+.guide__carrier:hover, .guide__carrier.is-selected { color: var(--text-color, #fff); }
+
+.guide__notice { display: flex; align-items: flex-start; gap: 10px; margin: 14px 0; padding: 12px 14px; border: 1px solid rgba(232, 150, 31, 0.3); border-radius: 12px; background: rgba(232, 150, 31, 0.08); font-size: 12.5px; line-height: 1.55; }
+.guide__notice svg { flex: none; margin-top: 1px; color: #e8961f; }
+
+.guide__plans { --carrier: var(--g-accent); display: grid; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); gap: 12px; }
+.guide__plan { position: relative; display: flex; flex-direction: column; padding: 16px 16px 14px; overflow: hidden; border: 1px solid var(--g-border); border-radius: 16px; background: var(--g-surface); transition: transform 0.2s, border-color 0.25s, box-shadow 0.25s; }
+.guide__plan::before { content: ''; position: absolute; inset: 0 0 auto; height: 3px; background: var(--carrier); transition: background 0.3s; }
+.guide__plan:hover { transform: translateY(-2px); border-color: color-mix(in srgb, var(--carrier) 45%, transparent); box-shadow: 0 12px 28px rgba(0, 0, 0, 0.12); }
+.guide__plan.is-popular { border-color: color-mix(in srgb, var(--carrier) 55%, transparent); box-shadow: 0 10px 26px color-mix(in srgb, var(--carrier) 10%, transparent); }
+.guide__plan-badge { display: inline-flex; align-items: center; align-self: flex-start; gap: 4px; margin-bottom: 10px; padding: 3px 10px 3px 8px; border-radius: 999px; color: var(--carrier); background: color-mix(in srgb, var(--carrier) 16%, transparent); font-size: 11.5px; font-weight: 700; }
+.guide__plan-head { display: flex; align-items: center; gap: 10px; }
+.guide__plan-head strong { flex: 1; min-width: 0; font-size: 16px; letter-spacing: -0.01em; }
+.guide__plan-icon { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 34px; height: 34px; border-radius: 10px; color: var(--carrier); background: color-mix(in srgb, var(--carrier) 14%, transparent); transition: color 0.3s, background 0.3s; }
+.guide__plan-price { flex: none; padding: 3px 9px; border-radius: 999px; color: var(--carrier); background: color-mix(in srgb, var(--carrier) 12%, transparent); font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.guide__plan p { margin: 10px 0 0; color: var(--g-muted); font-size: 12.5px; line-height: 1.55; }
+.guide__plan ul { flex: 1; display: grid; gap: 7px; margin: 12px 0 14px; padding: 0; list-style: none; font-size: 12.5px; line-height: 1.55; }
+.guide__plan li { position: relative; padding-inline-start: 24px; }
+.guide__plan li::before {
+  content: ''; position: absolute; inset-inline-start: 0; top: 0.1em; width: 16px; height: 16px; background: var(--carrier);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12l5 5L20 7'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12l5 5L20 7'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+.guide__plan-link { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; color: var(--carrier); font-size: 12.5px; font-weight: 600; text-decoration: none; overflow-wrap: anywhere; }
+a.guide__plan-link { align-self: flex-start; padding: 7px 10px; margin-inline-start: -10px; border-radius: 8px; transition: background 0.2s; }
+a.guide__plan-link:hover { background: color-mix(in srgb, var(--carrier) 12%, transparent); }
+span.guide__plan-link { margin-top: auto; color: var(--g-muted); font-weight: 500; }
+.guide__disclaimer { margin: 14px 0 0; color: var(--g-muted); font-size: 11.5px; line-height: 1.55; }
+
+/* ---------- Thiết bị / ứng dụng ---------- */
+.guide__devices { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.guide__apps { display: grid; gap: 10px; }
+.guide__device, .guide__app {
+  color: var(--text-color, #fff); background: var(--g-surface); border: 1px solid var(--g-border);
+  font: inherit; text-align: start; cursor: pointer;
+  transition: transform 0.2s, border-color 0.2s, background 0.2s, box-shadow 0.2s;
+}
+.guide__device { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; min-height: 170px; padding: 18px; border-radius: 18px; }
+.guide__device:hover, .guide__app:hover { transform: translateY(-2px); border-color: rgba(var(--g-accent-rgb), 0.55); background: rgba(var(--g-accent-rgb), 0.07); box-shadow: 0 10px 24px rgba(0, 0, 0, 0.12); }
+.guide__device:active, .guide__app:active { transform: translateY(0); }
+.guide__device.is-current { border-color: rgba(var(--g-accent-rgb), 0.55); background: rgba(var(--g-accent-rgb), 0.07); }
+.guide__device-icon { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 52px; height: 52px; margin-bottom: 6px; border-radius: 16px; color: var(--g-accent); background: rgba(var(--g-accent-rgb), 0.13); }
+.guide__device-icon--android { color: #20b978; background: rgba(32, 185, 120, 0.12); }
+.guide__device-icon--ios { color: var(--text-color, #fff); background: rgba(var(--g-accent-rgb), 0.1); }
+.guide__device strong { font-size: 15px; }
+.guide__device > span:not(.guide__device-icon) { color: var(--g-muted); font-size: 12.5px; line-height: 1.45; }
+.guide__device-arrow { position: absolute; top: 20px; inset-inline-end: 16px; color: var(--g-muted); transition: transform 0.2s, color 0.2s; }
+.guide__device:hover .guide__device-arrow, .guide__app:hover .guide__app-arrow { color: var(--g-accent); transform: translateX(3px); }
+
+.guide__app { display: flex; align-items: center; gap: 14px; width: 100%; padding: 16px; border-radius: 16px; }
+.guide__app-icon { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 48px; height: 48px; border-radius: 14px; font-size: 20px; font-weight: 800; color: #fff; background: var(--g-accent); }
+.guide__app-icon--v2rayng { background: #2f9e6b; }
+.guide__app-icon--hypex { background: #2374db; }
+.guide__app-icon--v2rayn { background: #3b6fd8; }
+.guide__app-icon--happ { background: #735add; }
+.guide__app-icon--shadowrocket { background: #3a86d1; }
 .guide__app-copy { display: grid; gap: 3px; min-width: 0; flex: 1; }
-.guide__app-copy strong, .guide__selected-app strong { font-size: 14px; }
-.guide__app-copy > span, .guide__selected-app div > span { color: var(--secondary-text-color, #a7afbd); font-size: 12px; }
-.guide__app-copy small { display: inline-flex; align-items: center; gap: 4px; margin-top: 4px; color: var(--theme-color, #4f86f7); font-size: 11px; }
-.guide__app-arrow { flex: none; color: var(--secondary-text-color, #a7afbd); }
-.guide__selected-app { display: flex; align-items: center; gap: 13px; margin-bottom: 14px; padding: 14px; border: 1px solid rgba(var(--theme-color-rgb, 79, 134, 247), 0.22); border-radius: 15px; background: rgba(var(--theme-color-rgb, 79, 134, 247), 0.06); }
-.guide__selected-app div { display: grid; gap: 4px; }
-.guide__install-actions .guide__button { flex: 1 1 auto; }
-.guide__action-message { margin: 12px 0 0; color: var(--secondary-text-color, #a7afbd); font-size: 12px; line-height: 1.5; }
-.guide__instructions { display: grid; gap: 20px; margin: 24px 0 0; padding: 0; list-style: none; }
-.guide__instructions li { position: relative; display: flex; gap: 13px; }
-.guide__instructions li:not(:last-child)::after { position: absolute; top: 32px; bottom: -20px; left: 15px; width: 1px; background: rgba(var(--theme-color-rgb, 79, 134, 247), 0.25); content: ''; }
-.guide__instruction-number { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 30px; height: 30px; border: 1px solid rgba(var(--theme-color-rgb, 79, 134, 247), 0.4); border-radius: 50%; color: var(--theme-color, #4f86f7); font-size: 12px; font-weight: 700; }
-.guide__instructions strong { font-size: 13px; }
-.guide__instructions p { margin: 5px 0 0; color: var(--secondary-text-color, #a7afbd); font-size: 12px; line-height: 1.6; }
+.guide__app-copy strong, .guide__selected-app strong { font-size: 15px; }
+.guide__app-copy > span, .guide__selected-app div > span { color: var(--g-muted); font-size: 12.5px; line-height: 1.45; }
+.guide__app-copy small { display: inline-flex; align-items: center; gap: 4px; margin-top: 3px; color: var(--g-accent); font-size: 11.5px; font-weight: 600; }
+.guide__app-arrow { flex: none; color: var(--g-muted); transition: transform 0.2s, color 0.2s; }
 
+/* ---------- Cài đặt: hai cột ---------- */
+.guide__install { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 28px; align-items: start; }
+.guide__install-main { display: grid; gap: 12px; }
+.guide__selected-app { display: flex; align-items: center; gap: 13px; padding: 14px; border: 1px solid rgba(var(--g-accent-rgb), 0.24); border-radius: 16px; background: rgba(var(--g-accent-rgb), 0.06); }
+.guide__selected-app div { display: grid; gap: 3px; }
+.guide__install-actions { display: grid; gap: 8px; }
+.guide__action {
+  display: flex; align-items: center; gap: 12px; box-sizing: border-box; width: 100%; padding: 10px 14px 10px 10px;
+  border: 1px solid var(--g-border); border-radius: 14px; background: var(--g-surface); color: var(--text-color, #fff);
+  font: inherit; font-size: 13.5px; font-weight: 700; text-align: start; text-decoration: none; cursor: pointer;
+  transition: transform 0.15s, border-color 0.2s, background 0.2s, box-shadow 0.2s, filter 0.2s;
+}
+.guide__action:hover { border-color: rgba(var(--g-accent-rgb), 0.5); background: rgba(var(--g-accent-rgb), 0.08); }
+.guide__action:active { transform: scale(0.985); }
+.guide__action-icon { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 38px; height: 38px; border-radius: 11px; color: var(--g-accent); background: rgba(var(--g-accent-rgb), 0.13); transition: color 0.2s, background 0.2s; }
+.guide__action-label { flex: 1; min-width: 0; line-height: 1.35; }
+.guide__action-arrow { flex: none; color: var(--g-muted); transition: transform 0.2s, color 0.2s; }
+.guide__action:hover .guide__action-arrow { color: var(--g-accent); transform: translateX(3px); }
+.guide__action.is-primary { border-color: transparent; background: var(--g-accent); color: #fff; box-shadow: 0 6px 18px rgba(var(--g-accent-rgb), 0.28); }
+.guide__action.is-primary:hover { background: var(--g-accent); filter: brightness(1.07); }
+.guide__action.is-primary .guide__action-icon { color: #fff; background: rgba(255, 255, 255, 0.2); }
+.guide__action.is-primary .guide__action-arrow, .guide__action.is-primary:hover .guide__action-arrow { color: rgba(255, 255, 255, 0.88); }
+.guide__action.is-success, .guide__action.is-primary.is-success { border-color: rgba(32, 185, 120, 0.5); background: rgba(32, 185, 120, 0.12); color: var(--text-color, #fff); box-shadow: none; filter: none; }
+.guide__action.is-success .guide__action-icon, .guide__action.is-primary.is-success .guide__action-icon { color: #20b978; background: rgba(32, 185, 120, 0.18); }
+.guide__action-message { margin: 0; padding: 10px 12px; border-radius: 10px; background: rgba(var(--g-accent-rgb), 0.08); color: var(--text-color, #fff); font-size: 12.5px; line-height: 1.5; }
+.guide__instructions { display: grid; gap: 22px; margin: 0; padding: 0; list-style: none; }
+.guide__instructions li { position: relative; display: flex; gap: 14px; }
+.guide__instructions li:not(:last-child)::after { position: absolute; top: 36px; bottom: -18px; inset-inline-start: 15px; width: 2px; border-radius: 2px; background: rgba(var(--g-accent-rgb), 0.22); content: ''; }
+.guide__instruction-number { z-index: 1; display: inline-flex; align-items: center; justify-content: center; flex: none; width: 32px; height: 32px; border-radius: 50%; color: var(--g-accent); background: var(--g-card); box-shadow: inset 0 0 0 1.5px rgba(var(--g-accent-rgb), 0.45); font-size: 13px; font-weight: 700; }
+.guide__instructions strong { font-size: 14px; line-height: 32px; }
+.guide__instructions p { margin: 0; color: var(--g-muted); font-size: 12.5px; line-height: 1.65; }
+
+/* ---------- Motion ---------- */
+.guide__content > *:not(.guide__hero-symbol):not(.guide__plans):not(.guide__devices):not(.guide__apps):not(.guide__install),
+.guide__plans > *, .guide__devices > *, .guide__apps > *, .guide__install-main > *, .guide__instructions > li {
+  animation: guide-rise 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.guide__content > :nth-child(2) { animation-delay: 0.04s; }
+.guide__content > :nth-child(3) { animation-delay: 0.08s; }
+.guide__content > :nth-child(4) { animation-delay: 0.12s; }
+.guide__content > :nth-child(5) { animation-delay: 0.16s; }
+.guide__content > :nth-child(n + 6) { animation-delay: 0.2s; }
+.guide__plans > *, .guide__devices > *, .guide__apps > *, .guide__install-main > *, .guide__instructions > li { animation-delay: calc(0.14s + var(--n, 0) * 0.07s); }
+.guide__plans > :nth-child(2), .guide__devices > :nth-child(2), .guide__apps > :nth-child(2), .guide__install-main > :nth-child(2), .guide__instructions > :nth-child(2) { --n: 1; }
+.guide__plans > :nth-child(3), .guide__devices > :nth-child(3), .guide__apps > :nth-child(3), .guide__install-main > :nth-child(3), .guide__instructions > :nth-child(3) { --n: 2; }
+.guide__plans > :nth-child(n + 4), .guide__install-main > :nth-child(n + 4) { --n: 3; }
+.guide__install-actions > * { animation: guide-rise 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both; animation-delay: calc(0.2s + var(--n, 0) * 0.07s); }
+.guide__install-actions > :nth-child(2) { --n: 1; }
+.guide__install-actions > :nth-child(3) { --n: 2; }
+@keyframes guide-rise { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+@keyframes guide-pop { from { opacity: 0; transform: scale(0.8); } to { opacity: 1; transform: none; } }
 .guide-forward-enter-active, .guide-forward-leave-active, .guide-backward-enter-active, .guide-backward-leave-active { transition: opacity 0.2s ease, transform 0.2s ease; }
-.guide-forward-enter-from, .guide-backward-leave-to { opacity: 0; transform: translateX(18px); }
-.guide-forward-leave-to, .guide-backward-enter-from { opacity: 0; transform: translateX(-18px); }
+.guide-forward-enter-from, .guide-backward-leave-to { opacity: 0; transform: translateX(16px); }
+.guide-forward-leave-to, .guide-backward-enter-from { opacity: 0; transform: translateX(-16px); }
+@keyframes guide-in { from { opacity: 0; transform: translateY(10px) scale(0.985); } to { opacity: 1; transform: none; } }
+@keyframes guide-sheet { from { transform: translateY(40px); opacity: 0.6; } to { transform: none; opacity: 1; } }
+@keyframes guide-pulse { to { box-shadow: 0 0 0 11px rgba(32, 185, 120, 0.08), 0 0 0 40px rgba(32, 185, 120, 0); } }
+
 .guide button:focus-visible, .guide a:focus-visible { outline: 3px solid #78a2ff; outline-offset: 3px; }
+
+/* ---------- Responsive ---------- */
 @media (max-width: 700px) {
-  .guide-overlay { padding: 14px; }
-  .guide { display: flex; flex-direction: column; min-height: 0; max-height: 100%; border-radius: 22px; }
-  .guide__journey { flex-direction: row; align-items: center; gap: 12px; padding: 14px 18px; border-inline-end: 0; border-bottom: 1px solid var(--border-color, rgba(255, 255, 255, 0.1)); }
-  .guide__emblem { width: 40px; height: 40px; border-radius: 13px; }
-  .guide__journey-copy { margin: 0; }
-  .guide__journey h2 { margin: 2px 0 0; font-size: 15px; }
-  .guide__journey p, .guide__route, .guide__decoration { display: none; }
-  .guide__eyebrow { font-size: 9px; }
-  .guide__header { padding: 14px 18px 6px; }
-  .guide__content { padding: 24px 20px 26px; }
+  .guide-overlay { align-items: flex-end; padding: env(safe-area-inset-top, 0px) 0 0; }
+  .guide { width: 100%; max-height: 94vh; max-height: 94dvh; min-height: 0; border-radius: 22px 22px 0 0; border-bottom: 0; animation: guide-sheet 0.3s cubic-bezier(0.2, 0.8, 0.2, 1); }
+  .guide__header { padding: 16px 14px 0 18px; }
+  .guide__stepper { padding: 14px 18px; }
+  .guide__content { padding: 22px 20px 26px; }
+  .guide__content--hero { padding-block: 30px 32px; }
+  .guide__footer { padding-inline: 18px; }
+  .guide__install { grid-template-columns: 1fr; gap: 24px; }
 }
 @media (max-width: 480px) {
+  .guide__stepper li:not(.is-active) .guide__stepper-label { display: none; }
+}
+@media (max-width: 560px) {
   .guide__devices { grid-template-columns: 1fr; }
-  .guide__device { min-height: 0; display: grid; grid-template-columns: 48px 1fr auto; grid-template-rows: auto auto; gap: 3px 12px; align-items: center; padding: 13px; }
-  .guide__device-icon { grid-row: 1 / 3; }
+  .guide__device { min-height: 0; display: grid; grid-template-columns: 52px 1fr auto; grid-template-rows: auto auto; gap: 3px 12px; align-items: center; padding: 13px; }
+  .guide__device-icon { grid-row: 1 / 3; margin: 0; }
   .guide__device-arrow { position: static; grid-column: 3; grid-row: 1 / 3; }
-  .guide__hero-actions .guide__button, .guide__install-actions .guide__button { flex: 1 1 100%; }
-  .guide__progress span { width: 16px; }
+  .guide__hero-actions .guide__button { flex: 1 1 100%; }
+}
+/* Màn hình lớn (PC) */
+@media (min-width: 1100px) {
+  .guide { width: min(780px, 100%); }
+  .guide__header { padding-inline: 32px 28px; }
+  .guide__stepper, .guide__footer { padding-inline: 32px; }
+  .guide__content { padding-inline: 40px; }
+}
+/* Màn hình thấp: điện thoại xoay ngang */
+@media (max-height: 560px) {
+  .guide-overlay { align-items: center; padding: 8px; }
+  .guide { max-height: 100%; min-height: 0; border-radius: 18px; border-bottom: 1px solid var(--g-border); animation: guide-in 0.28s cubic-bezier(0.2, 0.8, 0.2, 1); }
+  .guide__header { padding-top: 10px; }
+  .guide__stepper { padding-block: 8px; }
+  .guide__stepper li:not(.is-active) .guide__stepper-label { display: none; }
+  .guide__content { padding-block: 16px 18px; }
+  .guide__content--hero { padding-block: 18px; }
+  .guide__hero-symbol { width: 60px; height: 60px; margin-bottom: 26px; }
+  .guide__footer { padding-block: 10px; }
+}
+/* Cảm ứng: vùng chạm lớn hơn, bỏ hiệu ứng hover bị kẹt */
+@media (pointer: coarse) {
+  .guide button, .guide a { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+  .guide__icon-button { width: 44px; height: 44px; }
+  .guide__carrier { padding-block: 13px; }
+  .guide__button { min-height: 48px; }
+  .guide__action { min-height: 54px; }
+}
+@media (hover: none) {
+  .guide__device:hover, .guide__app:hover, .guide__plan:hover { transform: none; box-shadow: none; }
+  .guide__device:hover, .guide__app:hover { border-color: var(--g-border); background: var(--g-surface); }
+  .guide__button--primary:hover, .guide__action.is-primary:hover { filter: none; }
+}
+/* Trình duyệt cũ chưa có color-mix() */
+@supports not (color: color-mix(in srgb, red 50%, blue)) {
+  .guide__plan-icon, .guide__plan-price, .guide__plan-badge { background: rgba(var(--g-accent-rgb), 0.14); }
+  .guide__plan:hover, .guide__plan.is-popular { border-color: rgba(var(--g-accent-rgb), 0.5); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .guide__progress span, .guide__button, .guide__device, .guide__app, .guide-forward-enter-active, .guide-forward-leave-active, .guide-backward-enter-active, .guide-backward-leave-active { transition: none; }
-  .guide__button:hover, .guide__device:hover, .guide__app:hover { transform: none; }
+  .guide, .guide *, .guide__hero-symbol--success { animation: none !important; }
+  .guide *, .guide *::before, .guide *::after { transition: none !important; }
+  .guide__device:hover, .guide__app:hover, .guide__plan:hover { transform: none; }
 }
 </style>
