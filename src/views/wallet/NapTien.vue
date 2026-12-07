@@ -94,22 +94,56 @@
         </div>
       </div>
 
-      <div v-if="activeDeposit" class="dashboard-card">
-        <div class="card-header"><h2 class="card-title">Thông tin chuyển khoản</h2></div>
-        <div class="card-body">
-          <template v-if="activeDeposit.status === 0">
-            <img :src="qrUrl" alt="Mã QR nạp tiền" style="display:block;width:250px;max-width:100%;margin:0 auto 16px" />
-            <p>Ngân hàng: <strong>{{ activeDeposit.bank.bank }}</strong></p>
-            <p>Chủ tài khoản: <strong>{{ activeDeposit.bank.name }}</strong></p>
-            <p>Số tài khoản: <strong>{{ activeDeposit.bank.account }}</strong></p>
-            <p>Số tiền: <strong>{{ formatDisplayAmount(activeDeposit.amount) }} đ</strong></p>
-            <p>Nội dung chuyển khoản: <strong>{{ activeDeposit.payment_code }}</strong></p>
-            <p>Chuyển đúng số tiền và nội dung. Giao dịch sai thông tin cần được đối soát.</p>
-            <button type="button" @click="checkDeposit(true)">Kiểm tra trạng thái</button>
-          </template>
-          <p v-else-if="activeDeposit.status === 3">Nạp tiền thành công. Số dư đã được cập nhật.</p>
-        </div>
-      </div>
+<div v-if="activeDeposit" class="dashboard-card">
+  <div class="card-header">
+    <h2 class="card-title">Thông tin chuyển khoản</h2>
+  </div>
+
+  <div class="card-body">
+    <template v-if="activeDeposit.status === 0 || activeDeposit.status === 1">
+      <img
+        v-if="activeDeposit.status === 0"
+        :src="qrUrl"
+        alt="Mã QR nạp tiền"
+        style="display:block;width:250px;max-width:100%;margin:0 auto 16px"
+      />
+
+      <p>Ngân hàng: <strong>{{ activeDeposit.bank.bank }}</strong></p>
+      <p>Chủ tài khoản: <strong>{{ activeDeposit.bank.name }}</strong></p>
+      <p>Số tài khoản: <strong>{{ activeDeposit.bank.account }}</strong></p>
+      <p>Số tiền: <strong>{{ formatDisplayAmount(activeDeposit.amount) }} đ</strong></p>
+      <p>Nội dung chuyển khoản: <strong>{{ activeDeposit.payment_code }}</strong></p>
+
+      <p v-if="activeDeposit.status === 0">
+        Chuyển đúng số tiền và nội dung để hệ thống tự động xác nhận.
+      </p>
+      <p v-else>Đã nhận giao dịch, đang xử lý.</p>
+
+      <button
+        v-if="activeDeposit.status === 0"
+        type="button"
+        @click="checkDeposit(true)"
+      >
+        Kiểm tra trạng thái
+      </button>
+    </template>
+
+    <p v-else-if="activeDeposit.status === 3">
+      Nạp tiền thành công. Số dư đã được cập nhật.
+    </p>
+
+    <p v-else-if="activeDeposit.status === 2">
+      Yêu cầu nạp tiền đã bị hủy.
+    </p>
+
+    <p v-else-if="activeDeposit.status === 4">
+      Yêu cầu nạp tiền đã được xử lý theo trạng thái quy đổi.
+    </p>
+
+    <p v-else>Trạng thái nạp tiền không xác định.</p>
+  </div>
+</div>
+
 
       <div class="dashboard-card history-card">
         <div class="card-header">
@@ -125,7 +159,7 @@
               v-for="order in paginatedHistory"
               :key="order.payment_code"
               class="history-row"
-              :class="{ clickable: order.status === 0 }"
+              :class="{ clickable: true }"
               @click="openDepositOrder(order)"
             >
               <div class="history-main">
@@ -249,10 +283,16 @@ const formatHistoryTime = (timestamp) => {
 };
 
 const openDepositOrder = (order) => {
-  if (!order || order.status !== 0 || !order.payment_code) return;
+  if (!order || !order.payment_code) return;
+
   activeDeposit.value = order;
-  startPolling();
-  checkDeposit();
+
+  if (order.status === 0 || order.status === 1) {
+    startPolling();
+    checkDeposit();
+  } else {
+    clearInterval(pollTimer);
+  }
 };
 
 const fetchDepositHistory = async () => {
