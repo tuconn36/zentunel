@@ -67,7 +67,8 @@ linear-gradient(var(--cyan),var(--cyan)) bottom right/26px 3px,linear-gradient(v
 .qr-placeholder{color:#3a4a63;aspect-ratio:1;display:grid;place-items:center;text-align:center;font-weight:600;font-size:13px;line-height:1.5;padding:8px}
 .qr-placeholder svg{width:84px;height:84px;opacity:.55;margin-bottom:8px}
 .qr-wrap.loading .qr-placeholder{animation:fade 1.4s ease-in-out infinite}
-.qr-wrap.expired img{opacity:.12;filter:blur(3px)}
+.qr-wrap.expired img,.qr-wrap.dead img{opacity:.12;filter:blur(3px)}
+.qr-wrap.dead .qr-expired{display:grid}
 .qr-expired{position:absolute;inset:0;display:none;place-items:center;text-align:center;color:#17243a;font-weight:800;font-size:15px;padding:20px}
 .qr-wrap.expired .qr-expired{display:grid}
 @keyframes fade{50%{opacity:.4}}
@@ -169,7 +170,7 @@ linear-gradient(var(--cyan),var(--cyan)) bottom right/26px 3px,linear-gradient(v
         <div class="status" id="status" role="status" aria-live="polite"><i class="dot"></i><span>Đang chờ thanh toán</span></div>
 
         <div class="timer">
-          <div class="timer-top"><span>Thời gian còn lại</span><strong id="countdown">30:00</strong></div>
+          <div class="timer-top"><span>Thời gian dự kiến còn lại</span><strong id="countdown">--:--</strong></div>
           <div class="bar" id="bar"><i id="barFill"></i></div>
         </div>
 
@@ -186,40 +187,38 @@ linear-gradient(var(--cyan),var(--cyan)) bottom right/26px 3px,linear-gradient(v
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script>
-/*
- * CẤU HÌNH TÍCH HỢP
- * 1) API_BASE: địa chỉ XBoard.
- * 2) SESSION_ENDPOINT: backend phát hành phiên thanh toán dùng một lần.
- *    POST /user/payment/session { trade_no, session }
- *    Trả về: { data: { trade_no, total_amount, status, created_at,
- *      plan:{name}, bank:{bank,account,name}, payment_code, session_id } }
- * 3) STATUS_ENDPOINT: GET /user/payment/session/status?session_id=...
- *    Trả về: { data: { status } } — status=3 hoặc 4 là đã thanh toán, 2 là đã hủy.
- * 4) RETURN_URL: trang quay lại sau khi thanh toán xong hoặc đơn hết hạn.
- * Không truyền token đăng nhập dài hạn qua URL.
- */
+// Phiên thanh toán được trao đổi qua API khách, không dùng token đăng nhập.
 const CONFIG = {
   API_BASE: 'https://api.zentunel.id.vn/api/v1',
-  SESSION_ENDPOINT: '/user/payment/session',
-  STATUS_ENDPOINT: '/user/payment/session/status',
+  SESSION_ENDPOINT: '/guest/payment/session',
+  STATUS_ENDPOINT: '/guest/payment/session/status',
   RETURN_URL: 'https://zentunel.id.vn/',
   POLL_MS: 5000,
   POLL_MAX_MS: 30000,
-  EXPIRE_SECONDS: 1800
+  EXPIRE_SECONDS: 7200
 };
 
 const $ = id => document.getElementById(id);
-const params = new URLSearchParams(location.search);
-const tradeNo = params.get('trade_no') || '';
-const sessionToken = params.get('session') || '';
-// Xóa token phiên khỏi thanh địa chỉ để không bị lộ qua lịch sử trình duyệt hay ảnh chụp màn hình.
-if (sessionToken) { try { history.replaceState(null, '', location.pathname + (tradeNo ? '?trade_no=' + encodeURIComponent(tradeNo) : '')); } catch {} }
+const STORAGE_KEY = 'zentunel.payment.session';
+const params = new URLSearchParams(location.hash.slice(1));
+const incomingTradeNo = params.get('trade_no') || '';
+const incomingSession = params.get('session') || '';
+if (location.hash) history.replaceState(null, '', location.pathname + location.search);
+let saved = null;
+try { saved = JSON.parse(sessionStorage.getItem(STORAGE_KEY) || 'null'); } catch {}
+if (incomingTradeNo || incomingSession) saved = incomingTradeNo && incomingSession ? { tradeNo: incomingTradeNo, sessionToken: incomingSession } : null;
+const tradeNo = saved?.tradeNo || saved?.order?.trade_no || '';
+const sessionToken = saved?.sessionToken || '';
+function saveSession(value) { try { sessionStorage.setItem(STORAGE_KEY, JSON.stringify(value)); } catch {} }
+function clearSession() { try { sessionStorage.removeItem(STORAGE_KEY); } catch {} }
+if (incomingTradeNo || incomingSession) { clearSession(); if (saved) saveSession(saved); }
 
-let sessionId = '', order = null, deadline = 0, pollTimer = null, ticker = null, checking = false, pollDelay = CONFIG.POLL_MS, finished = false, toastTimer = null;
+let sessionId = '', order = null, deadline = 0, pollTimer = null, ticker = null, checking = false, initializing = false, pollDelay = CONFIG.POLL_MS, finished = false, toastTimer = null;
 
-const money = n => (Number(n || 0) / 100).toLocaleString('vi-VN') + 'đ';
-const dateText = t => t ? new Date(Number(t) * 1000).toLocaleString('vi-VN') : '—';
-const isPaid = s => s === 3 || s === 4;
+const money = n => Number(n || 0).toLocaleString('vi-VN') + 'đ';
+const timestamp = t => { const n = Number(t); if (t && Number.isFinite(n) && n > 0) return n * 1000; const d = Date.parse(t); return Number.isFinite(d) ? d : 0; };
+const dateText = t => timestamp(t) ? new Date(timestamp(t)).toLocaleString('vi-VN') : '—';
+const isPaid = s => s === 3;
 
 function toast(msg) {
   const el = $('toast'); el.textContent = msg; el.classList.add('show');
@@ -234,43 +233,50 @@ function setStatus(kind, text) {
   el.innerHTML = '<i class="dot"></i><span></span>'; el.querySelector('span').textContent = text;
   $('orderState').textContent = text;
 }
-function stopAll() { finished = true; clearTimeout(pollTimer); clearInterval(ticker); }
+function stopAll() { finished = true; clearTimeout(pollTimer); clearInterval(ticker); clearSession(); document.querySelectorAll('[data-copy]').forEach(btn => { btn.disabled = true; }); }
 function showBack(label) { const a = $('backBtn'); a.href = CONFIG.RETURN_URL; a.textContent = label || 'Quay lại ZenTunnel'; a.hidden = false; }
 
 async function api(path, options = {}) {
-  const response = await fetch(CONFIG.API_BASE + path, { ...options, headers: { 'Accept': 'application/json', 'Content-Type': 'application/json', ...(options.headers || {}) } });
+  const response = await fetch(CONFIG.API_BASE + path, { ...options, credentials: 'omit', headers: { 'Accept': 'application/json', 'Content-Type': 'application/json', ...(options.headers || {}) } });
   const json = await response.json().catch(() => ({}));
-  if (!response.ok || json.success === false) throw new Error(json.message || `Lỗi API (${response.status})`);
+  if (!response.ok || json.success === false) {
+    const error = new Error('Không thể kết nối hoặc phiên thanh toán không hợp lệ');
+    error.status = response.status;
+    throw error;
+  }
   return json;
 }
 
 function setQrFallback(text) {
-  $('qrWrap').classList.remove('loading');
-  const ph = $('qrWrap').querySelector('.qr-placeholder div');
-  if (ph) ph.lastElementChild.textContent = text;
+  const wrap = $('qrWrap');
+  wrap.classList.remove('loading');
+  const ph = document.createElement('div'); ph.className = 'qr-placeholder'; ph.textContent = text;
+  const overlay = document.createElement('div'); overlay.className = 'qr-expired';
+  wrap.replaceChildren(ph, overlay);
 }
 
 function renderOrder(data) {
   order = data;
-  const memo = data.payment_code || data.trade_no || tradeNo;
-  const amountVnd = Math.round(Number(data.total_amount || 0) / 100);
+  const memo = data.payment_code || '';
+  const amountVnd = Number(data.total_amount);
+  const validAmount = Number.isSafeInteger(amountVnd) && amountVnd > 0;
   $('tradeNo').textContent = data.trade_no || tradeNo;
-  $('amount').textContent = money(data.total_amount);
-  $('amount').dataset.value = String(amountVnd);
-  $('copyAmount').hidden = !(amountVnd > 0);
+  $('amount').textContent = validAmount ? money(amountVnd) : '—';
+  $('amount').dataset.value = validAmount ? String(amountVnd) : '';
+  $('copyAmount').hidden = !validAmount;
   $('planName').textContent = data.plan?.name || data.plan_name || 'Đơn hàng ZenTunnel';
   $('createdAt').textContent = dateText(data.created_at);
   $('bankName').textContent = data.bank?.bank || 'Chưa cấu hình';
   $('accountName').textContent = data.bank?.name || '—';
   $('accountNo').textContent = data.bank?.account || '—';
-  $('memo').textContent = memo;
+  $('memo').textContent = memo || '—';
 
-  if (data.bank?.bank && data.bank?.account && amountVnd > 0) {
+  if (data.bank?.bank && data.bank?.account && memo && validAmount) {
     const q = new URLSearchParams({ acc: data.bank.account, bank: data.bank.bank, amount: String(amountVnd), des: memo, template: 'compact' });
     const img = document.createElement('img');
     img.alt = 'Mã QR VietQR thanh toán ' + money(data.total_amount);
     img.onload = () => { $('qrWrap').classList.remove('loading'); $('qrWrap').style.setProperty('--h', ($('qrWrap').clientHeight-22)+'px'); };
-    img.onerror = () => { $('qrWrap').replaceChildren(Object.assign(document.createElement('div'), { className: 'qr-placeholder', textContent: 'Không tải được mã QR. Hãy chuyển khoản thủ công theo thông tin bên cạnh.' })); $('qrWrap').classList.remove('loading'); };
+    img.onerror = () => { setQrFallback('Không tải được mã QR. Hãy chuyển khoản thủ công theo thông tin bên dưới.'); if ($('qrWrap').classList.contains('dead')) $('qrWrap').querySelector('.qr-expired').textContent = 'Không tiếp tục chuyển khoản cho đơn này.'; };
     img.src = 'https://qr.sepay.vn/img?' + q.toString();
     const expired = document.createElement('div');
     expired.className = 'qr-expired'; expired.innerHTML = 'Mã QR đã hết hạn.<br>Hãy tạo đơn mới.';
@@ -279,15 +285,27 @@ function renderOrder(data) {
     setQrFallback('Chưa có thông tin ngân hàng. Vui lòng liên hệ hỗ trợ.');
   }
 
-  const created = Number(data.created_at || Math.floor(Date.now() / 1000));
-  deadline = (created + CONFIG.EXPIRE_SECONDS) * 1000;
-  updateClock();
+  const created = timestamp(data.created_at);
+  const expires = timestamp(data.expires_at);
+  deadline = expires && created ? Math.min(expires, created + CONFIG.EXPIRE_SECONDS * 1000) : expires;
+  updateStatus(data.status);
+  if (!finished) updateClock();
+}
 
-  const status = Number(data.status);
+function updateStatus(value) {
+  if (value === null || value === undefined || value === '') throw new Error('Thiếu trạng thái đơn hàng');
+  const status = Number(value);
+  if (!Number.isInteger(status) || status < 0 || status > 4) throw new Error('Trạng thái đơn hàng không hợp lệ');
+  if (order) order.status = status;
   if (isPaid(status)) paid();
-  else if (status === 2) cancelled();
-  else if (deadline <= Date.now()) expire();
-  else setStatus('', 'Đang chờ thanh toán');
+  else if (status === 2 || status === 4) cancelled(status);
+  else {
+    $('qrWrap').classList.toggle('dead', status === 1);
+    document.querySelectorAll('[data-copy]').forEach(btn => { btn.disabled = status === 1; });
+    const overlay = $('qrWrap').querySelector('.qr-expired');
+    if (overlay) overlay.textContent = status === 1 ? 'Đã nhận thanh toán. Đang kích hoạt.' : '';
+    setStatus('', status === 1 ? 'Đã nhận thanh toán, đang kích hoạt' : 'Đang chờ thanh toán');
+  }
 }
 
 function paid() {
@@ -299,18 +317,23 @@ function paid() {
   showBack('Quay lại ZenTunnel');
   toast('Đã nhận được thanh toán. Cảm ơn bạn!');
 }
-function cancelled() {
+function cancelled(status) {
   stopAll(); $('qrWrap').classList.add('dead');
-  setStatus('failed', 'Đơn hàng đã bị hủy');
+  const message = status === 4 ? 'Đơn hàng đã được quy đổi' : 'Đơn hàng đã bị hủy';
+  const overlay = $('qrWrap').querySelector('.qr-expired');
+  if (overlay) overlay.textContent = message;
+  setStatus('failed', message);
   $('checkBtn').hidden = true;
   showBack('Quay lại ZenTunnel');
 }
 function expire() {
   stopAll();
-  setStatus('failed', 'Đơn hàng đã hết thời gian thanh toán');
   $('qrWrap').classList.add('expired');
-  const b = $('checkBtn'); b.disabled = true; b.textContent = 'Đơn hàng đã hết hạn';
-  showBack('Tạo đơn mới tại ZenTunnel');
+  const overlay = $('qrWrap').querySelector('.qr-expired');
+  if (overlay) overlay.textContent = 'Phiên thanh toán đã hết hạn hoặc không còn hợp lệ. Không tiếp tục chuyển khoản.';
+  setStatus('failed', 'Phiên thanh toán hết hạn hoặc không còn hợp lệ');
+  $('checkBtn').hidden = true;
+  showBack('Quay lại ZenTunnel');
 }
 function updateClock() {
   const ms = Math.max(0, deadline - Date.now());
@@ -328,13 +351,13 @@ async function checkStatus(manual = false) {
   const btn = $('checkBtn');
   if (manual) { btn.disabled = true; btn.textContent = 'Đang kiểm tra…'; }
   try {
-    const res = await api(CONFIG.STATUS_ENDPOINT + '?session_id=' + encodeURIComponent(sessionId));
-    const s = Number(res.data?.status);
+    const res = await api(CONFIG.STATUS_ENDPOINT, { headers: { Authorization: 'Bearer ' + sessionId } });
+    if (finished) return;
+    updateStatus(res.data?.status);
     pollDelay = CONFIG.POLL_MS;
-    if (isPaid(s)) paid();
-    else if (s === 2) cancelled();
-    else if (manual) toast('Chưa nhận được giao dịch. Ngân hàng có thể mất vài giây để cập nhật.');
+    if (manual && !finished) toast(Number(res.data.status) === 1 ? 'Đã nhận thanh toán, đang kích hoạt dịch vụ.' : 'Chưa nhận được giao dịch. Ngân hàng có thể mất vài giây để cập nhật.');
   } catch (e) {
+    if (e.status === 401) { expire(); return; }
     pollDelay = Math.min(pollDelay * 2, CONFIG.POLL_MAX_MS);
     if (manual) toast('Chưa kiểm tra được trạng thái: ' + e.message);
   } finally {
@@ -353,6 +376,8 @@ function schedulePoll() {
 }
 
 async function init() {
+  if (initializing) return;
+  initializing = true;
   hideError();
   $('retryBtn').hidden = true;
   if (!tradeNo || !sessionToken) {
@@ -363,6 +388,7 @@ async function init() {
     setStatus('failed', 'Chưa có phiên thanh toán');
     $('checkBtn').hidden = true;
     showBack('Quay lại ZenTunnel');
+    initializing = false;
     return;
   }
   try {
@@ -382,6 +408,8 @@ async function init() {
     $('amount').textContent = '—';
     $('tradeNo').textContent = tradeNo;
     setStatus('failed', 'Không tải được đơn hàng');
+  } finally {
+    initializing = false;
   }
 }
 
@@ -401,7 +429,13 @@ $('checkBtn').addEventListener('click', () => checkStatus(true));
 $('retryBtn').addEventListener('click', () => init());
 // Quay lại tab sau khi chuyển khoản trong app ngân hàng: kiểm tra ngay thay vì chờ lượt poll kế tiếp.
 document.addEventListener('visibilitychange', () => { if (!document.hidden && sessionId && !finished) { updateClock(); checkStatus(false); } });
-window.addEventListener('pagehide', stopAll);
+window.addEventListener('pagehide', () => { clearTimeout(pollTimer); clearInterval(ticker); });
+window.addEventListener('pageshow', event => {
+  if (event.persisted && sessionId && !finished) {
+    updateClock();
+    if (!finished) { checkStatus(false); schedulePoll(); ticker = setInterval(updateClock, 1000); }
+  }
+});
 init();
 </script>
 </body>

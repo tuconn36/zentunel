@@ -133,7 +133,7 @@
                   <p v-else-if="orderDetail.status === 1">{{ $t('payment.payment_processing') }}</p>
                   <p v-else-if="orderDetail.status === 2">{{ $t('payment.order_cancelled') }}</p>
                   <p v-else-if="orderDetail.status === 3">{{ $t('payment.payment_successful_desc') }}</p>
-                  <p v-else-if="orderDetail.status === 4">{{ $t('payment.payment_successful_desc') }}</p>
+                  <p v-else-if="orderDetail.status === 4">{{ $t('payment.status.discounted') }}</p>
                   <p v-else-if="orderDetail.status !== 0">{{ $t('payment.unknown_status_desc') }}</p>
                 </div>
               </div>
@@ -399,7 +399,7 @@
                 <IconX :size="18" />
                 <span>{{ $t('common.cancel') }}</span>
               </button>
-              <button class="btn-primary" @click="checkPayment">
+              <button class="btn-primary" @click="performPaymentCheck()">
                 <IconRefresh :size="18" />
                 <span>{{ $t('payment.check_payment') }}</span>
               </button>
@@ -747,30 +747,17 @@ export default {
         
         if (response.data === 1) {
           orderDetail.value.status = response.data;
-          
-          setTimeout(() => {
-            const statusElement = document.querySelector('.order-status-notice');
-            if (statusElement) {
-              statusElement.classList.add('status-transition');
-            }
-            
-            orderDetail.value.status = 3;
-            
-            handlePaymentSuccess(!suppressToast);
-          }, 1000);
-        }
-        else if (response.data !== 0 && response.data !== 2) {
+        } else if (response.data === 3) {
           orderDetail.value.status = response.data;
-          
           handlePaymentSuccess(!suppressToast);
-        } else if (response.data === 2) {
+        } else if (response.data === 2 || response.data === 4) {
           if (paymentCheckTimer.value) {
             clearInterval(paymentCheckTimer.value);
             paymentCheckTimer.value = null;
           }
           
           if (!suppressToast) {
-            showToast(t('payment.order_cancelled'), 'warning');
+            showToast(response.data === 4 ? t('payment.status.discounted') : t('payment.order_cancelled'), 'warning');
           }
           loading.checking = false;
           loading.paying = false;
@@ -866,11 +853,18 @@ export default {
       try {
         const response = await checkoutOrder(orderDetail.value.trade_no, selectedMethod.value);
         
-        if (response.data) {
-          const baseUrl = new URL(process.env.BASE_URL, window.location.href);
-          const paymentUrl = new URL('payment.html', baseUrl);
-          paymentUrl.searchParams.set('trade_no', orderDetail.value.trade_no);
+        if (response.type === 1 && typeof response.data === 'string') {
+          const paymentUrl = new URL(response.data, window.location.href);
+          if (!['http:', 'https:'].includes(paymentUrl.protocol)) throw new Error('Invalid payment URL');
           window.location.href = paymentUrl.href;
+        } else if (response.type === 0 && typeof response.data === 'string') {
+          paymentQRCode.value = response.data;
+          showPaymentModal.value = true;
+          startPaymentCheck();
+        } else if (response.type === -1 && response.data === true) {
+          startPaymentCheck();
+        } else {
+          throw new Error('Invalid checkout response');
         }
       } catch (error) {
         console.error('发起支付失败:', error);
@@ -948,8 +942,11 @@ export default {
         
         if (response.data === 0) {
           showToast(t('payment.payment_pending'), 'info');
-        } else if (response.data === 2) {
-          showToast(t('payment.order_cancelled'), 'warning');
+        } else if (response.data === 1) {
+          orderDetail.value.status = response.data;
+          showToast(t('payment.status.processing'), 'info');
+        } else if (response.data === 2 || response.data === 4) {
+          showToast(response.data === 4 ? t('payment.status.discounted') : t('payment.order_cancelled'), 'warning');
           
           if (paymentCheckTimer.value) {
             clearInterval(paymentCheckTimer.value);
@@ -957,8 +954,8 @@ export default {
           }
           
           orderDetail.value.status = response.data;
-          
-        } else {
+
+        } else if (response.data === 3) {
           showToast(t('payment.payment_successful'), 'success');
           
           orderDetail.value.status = response.data;
@@ -1036,7 +1033,7 @@ export default {
       }
       
       watch(() => orderDetail.value.status, (newStatus) => {
-        if ((newStatus === 3 || newStatus === 4) && !paymentSuccessful.value) {
+        if (newStatus === 3 && !paymentSuccessful.value) {
           paymentSuccessful.value = true;
           
           if (!fromOrderList.value) {
@@ -1082,6 +1079,7 @@ export default {
       formatFee,
       selectMethod,
       checkPayment,
+      performPaymentCheck,
       cancelCurrentOrder,
       goToDashboard,
       getPlanPrice,
