@@ -29,6 +29,7 @@ export default {
       historyError: '충전 내역을 불러올 수 없습니다',
       historyEmpty: '충전 내역이 없습니다',
       statusPending: '결제 대기',
+      statusExpired: '만료됨',
       statusProcessing: '처리 중',
       statusCancelled: '취소됨',
       statusCompleted: '성공',

@@ -29,6 +29,7 @@ export default {
       historyError: '無法載入儲值紀錄',
       historyEmpty: '尚無儲值紀錄',
       statusPending: '待付款',
+      statusExpired: '已過期',
       statusProcessing: '處理中',
       statusCancelled: '已取消',
       statusCompleted: '成功',

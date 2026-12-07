@@ -29,6 +29,7 @@ export default {
       historyError: 'بارگذاری تاریخچه شارژ ممکن نیست',
       historyEmpty: 'هنوز تاریخچه شارژی وجود ندارد',
       statusPending: 'در انتظار پرداخت',
+      statusExpired: 'منقضی شده',
       statusProcessing: 'در حال پردازش',
       statusCancelled: 'لغو شده',
       statusCompleted: 'موفق',

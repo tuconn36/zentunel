@@ -20,6 +20,11 @@ function parseStatus(value) {
   return (typeof value === 'number' && Number.isInteger(value) && value >= 0 && value <= 4) ||
     (typeof value === 'string' && /^[0-4]$/.test(value)) ? Number(value) : null;
 }
+function isPendingExpired(record, now = Date.now()) {
+  if (!record || parseStatus(record.status) !== 0) return false;
+  const expires = deadline(record);
+  return expires > 0 && now >= expires;
+}
 function checkout(response, origin, code) {
   if (response && response.type === -1 && response.data === true) return { type: -1 };
   if (response && response.type === 0 && typeof response.data === 'string' && response.data) return { type: 0, data: response.data };
@@ -39,4 +44,4 @@ function checkout(response, origin, code) {
   throw new Error('Invalid checkout response');
 }
 function statusText(status) { return ({0:'Đang chờ thanh toán',1:'Đã nhận giao dịch, đang xử lý',2:'Đã hủy',3:'Thanh toán thành công',4:'Đã quy đổi'})[parseStatus(status)] || 'Trạng thái không xác định'; }
-module.exports = { parseQuery, matches, timestamp, deadline, checkout, statusText, parseStatus };
+module.exports = { parseQuery, matches, timestamp, deadline, checkout, statusText, parseStatus, isPendingExpired };

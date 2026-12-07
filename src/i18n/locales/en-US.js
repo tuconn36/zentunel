@@ -28,6 +28,7 @@ export default {
             historyError: 'Unable to load top-up history',
             historyEmpty: 'No top-up history yet',
             statusPending: 'Awaiting payment',
+            statusExpired: 'Expired',
             statusProcessing: 'Processing',
             statusCancelled: 'Cancelled',
             statusCompleted: 'Successful',

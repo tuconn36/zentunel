@@ -28,6 +28,7 @@ export default {
             historyError: 'Không thể tải lịch sử nạp tiền',
             historyEmpty: 'Chưa có lịch sử nạp tiền',
             statusPending: 'Chờ thanh toán',
+            statusExpired: 'Đã hết hạn',
             statusProcessing: 'Đang xử lý',
             statusCancelled: 'Đã hủy',
             statusCompleted: 'Thành công',

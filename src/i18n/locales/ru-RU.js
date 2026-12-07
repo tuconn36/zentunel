@@ -29,6 +29,7 @@ export default {
       historyError: 'Не удалось загрузить историю пополнений',
       historyEmpty: 'История пополнений пуста',
       statusPending: 'Ожидает оплаты',
+      statusExpired: 'Срок истёк',
       statusProcessing: 'Обрабатывается',
       statusCancelled: 'Отменено',
       statusCompleted: 'Успешно',

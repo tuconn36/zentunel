@@ -28,6 +28,7 @@ export default {
             historyError: '无法加载充值记录',
             historyEmpty: '暂无充值记录',
             statusPending: '待支付',
+            statusExpired: '已过期',
             statusProcessing: '处理中',
             statusCancelled: '已取消',
             statusCompleted: '成功',

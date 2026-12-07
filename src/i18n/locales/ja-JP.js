@@ -29,6 +29,7 @@ export default {
       historyError: 'チャージ履歴を読み込めません',
       historyEmpty: 'チャージ履歴はまだありません',
       statusPending: '支払い待ち',
+      statusExpired: '期限切れ',
       statusProcessing: '処理中',
       statusCancelled: 'キャンセル済み',
       statusCompleted: '成功',

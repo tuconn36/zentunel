@@ -115,8 +115,8 @@
                 <div class="history-amount">{{ formatDisplayAmount(order.amount) }} <span>đ</span></div>
                 <div class="history-time">{{ formatHistoryTime(order.created_at) }}</div>
               </div>
-              <div class="history-status" :class="getStatusClass(order.status)">
-                {{ getStatusText(order.status) }}
+              <div class="history-status" :class="getStatusClass(order)">
+                {{ getStatusText(order) }}
               </div>
             </div>
           </div>
@@ -149,7 +149,7 @@
 </template>
 
 <script setup name="NapTien">
-import { ref, computed, onMounted, reactive, watch } from 'vue';
+import { ref, computed, onMounted, onBeforeUnmount, reactive, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
 import { IconAlertCircle, IconShoppingCart } from '@tabler/icons-vue';
@@ -158,6 +158,7 @@ import { getUserInfo } from '@/api/user';
 import { createSepayDeposit, getDepositMethods, getDeposits } from '@/api/wallet';
 import { WALLET_CONFIG } from '@/utils/baseConfig';
 import { formatMoney, formatMoneyUnit } from '@/utils/formatters';
+import { isPendingExpired } from '@/utils/paymentCore';
 
 const { showToast } = useToast();
 const { t } = useI18n();
@@ -187,6 +188,8 @@ const historyLoading = ref(false);
 const historyError = ref(false);
 const historyPage = ref(1);
 const historyPageSize = 5;
+const historyNow = ref(Date.now());
+let historyTimer;
 
 const historyTotalPages = computed(() =>
   Math.max(1, Math.ceil(depositOrders.value.length / historyPageSize))
@@ -205,9 +208,12 @@ const statusTextMap = {
   4: 'targetedUi.deposit.statusDiscounted'
 };
 
-const getStatusText = (status) => t(statusTextMap[status] || 'targetedUi.deposit.statusUnknown');
+const getStatusText = (order) => isPendingExpired(order, historyNow.value)
+  ? t('targetedUi.deposit.statusExpired')
+  : t(statusTextMap[order.status] || 'targetedUi.deposit.statusUnknown');
 
-const getStatusClass = (status) => {
+const getStatusClass = (order) => {
+  if (isPendingExpired(order, historyNow.value)) return 'status-expired';
   const map = {
     0: 'status-pending',
     1: 'status-processing',
@@ -215,7 +221,7 @@ const getStatusClass = (status) => {
     3: 'status-completed',
     4: 'status-discounted'
   };
-  return map[status] || '';
+  return map[order.status] || '';
 };
 
 const formatHistoryTime = (timestamp) => {
@@ -324,6 +330,8 @@ const handleDeposit = async () => {
 };
 
 onMounted(async () => {
+  historyNow.value = Date.now();
+  historyTimer = setInterval(() => { historyNow.value = Date.now(); }, 1000);
   fetchUserBalance();
   fetchDepositHistory();
   try {
@@ -334,6 +342,8 @@ onMounted(async () => {
     methodsError.value = true;
   }
 });
+
+onBeforeUnmount(() => { clearInterval(historyTimer); });
 </script>
 
 <style lang="scss" scoped>
@@ -683,6 +693,11 @@ onMounted(async () => {
     &.status-processing {
       color: var(--theme-color);
       background: rgba(var(--theme-color-rgb), 0.12);
+    }
+
+    &.status-expired {
+      color: #64748b;
+      background: rgba(100, 116, 139, 0.12);
     }
 
     &.status-cancelled {
