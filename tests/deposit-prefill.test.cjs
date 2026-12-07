@@ -10,6 +10,7 @@ function setup(amount, response = {data:{payment_code:'actual-code'}}) {
   let watcher, mounted;
   const env = {
     ref:value=>({value}), reactive:value=>value, computed:fn=>({get value(){return fn()}}),
+    URLSearchParams, window:{location:{set href(value){events.push(['navigate',value])}}},
     watch:(get,cb,opts)=>{watcher=()=>cb(get());if(opts.immediate)watcher()}, onMounted:fn=>mounted=fn,
     useRoute:()=>route, useRouter:()=>({push:target=>events.push(['route',JSON.parse(JSON.stringify(target))])}),
     useI18n:()=>({t:key=>key}), useToast:()=>({showToast:()=>{}}),
@@ -32,7 +33,7 @@ async function main() {
   const c=setup(String(order.target.query.amount));
   assert.equal(c.customAmount.value,'16000'); assert.equal(c.selectedAmount.value,null); assert.deepEqual(c.events,[]);
   await c.mount(); assert.equal(c.selectedMethod.value,2); assert.deepEqual(c.events,[]);
-  await c.handleDeposit(); assert.deepEqual(c.events,[['create',16000,2],['route',{path:'/payment.html',query:{type:'deposit',code:'actual-code'}}]]);
+  await c.handleDeposit(); assert.deepEqual(c.events,[['create',16000,2],['navigate','/payment.html?type=deposit&code=actual-code']]);
   c.events.length=0; c.customAmount.value='22000';c.onCustomAmountInput();await c.handleDeposit();assert.deepEqual(c.events[0],['create',22000,2]);
   c.change('20000');assert.equal(c.customAmount.value,'20000');assert.equal(c.selectedAmount.value,null);
   c.change('9999');assert.equal(c.amountErrorKey.value,'targetedUi.deposit.amountMinimum');assert.equal(c.isValidAmount.value,false);
@@ -43,7 +44,7 @@ async function main() {
   }
   const manual=setup(); manual.selectAmount(20000);assert.equal(manual.isValidAmount.value,true);manual.customAmount.value='12000';manual.onCustomAmountInput();assert.equal(manual.selectedAmount.value,null);assert.equal(manual.isValidAmount.value,true);
   for(const response of [new Error('failed'),{data:{}}]) {const x=setup('16000',response);await x.mount();await x.handleDeposit();assert.deepEqual(x.events,[['create',16000,2]])}
-  const history=setup();history.openDepositOrder({payment_code:'history'});assert.deepEqual(history.events,[['route',{path:'/payment.html',query:{type:'deposit',code:'history'}}]]);
+  const history=setup();history.openDepositOrder({payment_code:'history'});assert.deepEqual(history.events,[['navigate','/payment.html?type=deposit&code=history']]);
   console.log('deposit prefill tests passed');
 }
 main().catch(error=>{console.error(error);process.exitCode=1});

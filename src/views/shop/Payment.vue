@@ -419,7 +419,7 @@ import { useRoute, useRouter } from 'vue-router';
 import { getOrderDetail, getPaymentMethods, checkOrderStatus, cancelOrder, checkoutOrder } from '@/api/shop';
 import { PAYMENT_CONFIG } from '@/utils/baseConfig';
 import { formatMoney } from '@/utils/formatters';
-import { saveCheckout } from '@/utils/paymentContext';
+import { saveCheckout, transferCheckout } from '@/utils/paymentContext';
 import QrcodeVue from 'qrcode.vue';
 import ConfettiExplosion from 'vue-confetti-explosion';
 import {
@@ -843,10 +843,11 @@ export default {
       return method ? method.name : '';
     };
     
-    const navigateCheckout = (response) => {
+    const navigateCheckout = async (response) => {
       const code = orderDetail.value.trade_no;
       saveCheckout(code, response);
-      router.push({ path: '/payment.html', query: { type: 'order', code } });
+      await transferCheckout(code);
+      window.location.href = '/payment.html?' + new URLSearchParams({ type: 'order', code });
     };
 
     const processPayment = async () => {
@@ -860,7 +861,7 @@ export default {
       try {
         const response = await checkoutOrder(orderDetail.value.trade_no, selectedMethod.value);
         
-        navigateCheckout(response);
+        await navigateCheckout(response);
       } catch (error) {
         console.error('发起支付失败:', error);
         showToast(t('payment.check_failed'), 'error');

@@ -151,7 +151,7 @@
 <script setup name="NapTien">
 import { ref, computed, onMounted, reactive, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { useRoute, useRouter } from 'vue-router';
+import { useRoute } from 'vue-router';
 import { IconAlertCircle, IconShoppingCart } from '@tabler/icons-vue';
 import { useToast } from '@/composables/useToast';
 import { getUserInfo } from '@/api/user';
@@ -164,7 +164,6 @@ const { t } = useI18n();
 const methods = ref([]);
 const selectedMethod = ref(null);
 const methodsError = ref(false);
-const router = useRouter();
 const route = useRoute();
 
 const userBalance = ref(0);
@@ -228,7 +227,7 @@ const formatHistoryTime = (timestamp) => {
 const openDepositOrder = (order) => {
   if (!order || !order.payment_code) return;
 
-  router.push({ path: '/payment.html', query: { type: 'deposit', code: order.payment_code } });
+  window.location.href = '/payment.html?' + new URLSearchParams({ type: 'deposit', code: order.payment_code });
 };
 
 const fetchDepositHistory = async () => {
@@ -314,7 +313,7 @@ const handleDeposit = async () => {
     loading.submitting = true;
     const response = await createSepayDeposit(currentAmount.value, selectedMethod.value);
     if (!response?.data?.payment_code) throw new Error('Không tạo được yêu cầu nạp tiền');
-    await router.push({ path: '/payment.html', query: { type: 'deposit', code: response.data.payment_code } });
+    window.location.href = '/payment.html?' + new URLSearchParams({ type: 'deposit', code: response.data.payment_code });
   } catch (error) {
     const message = error.response?.message || error.message;
     showToast(message || t('targetedUi.deposit.failed'), 'error', { translate: !!message });

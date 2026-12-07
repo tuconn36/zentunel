@@ -28,11 +28,11 @@ const read = file => fs.readFileSync(path.join(__dirname, '..', file), 'utf8');
 function script(file) {
   return read(file).match(/<script(?: setup[^>]*)?>([\s\S]*?)<\/script>/)[1].replace(/^import[\s\S]*?from\s+['"][^'"]+['"];?\s*/gm, '');
 }
-function setupShared(checkoutInstruction = {type:1,data:'https://gateway.test/pay?sig=a%2Bb'}) {
+function setupShared(checkoutInstruction = {type:1,data:'https://gateway.test/pay?sig=a%2Bb'}, standalone = false) {
   const route = { fullPath:'', query:{} }, calls=[], pending=[];
   let watcher, unmount;
   const context = {
-    ...core, URLSearchParams, Date, document:{hidden:false}, navigator:{},
+    ...core, URLSearchParams, Date, document:{hidden:false}, navigator:{}, window:{location:{pathname:standalone ? '/payment.html' : '/'}}, localStorage:{getItem:()=>null},
     ref:value=>({value}), computed:fn=>({get value(){return fn();}}),
     watch:(_fn,cb,opts)=>{watcher=cb;if(opts.immediate)cb();}, onBeforeUnmount:fn=>unmount=fn,
     useRoute:()=>route, setInterval:()=>1, clearInterval:()=>{},
@@ -47,6 +47,7 @@ function setupShared(checkoutInstruction = {type:1,data:'https://gateway.test/pa
 }
 const flush = () => new Promise(resolve=>setImmediate(resolve));
 async function componentTests(){
+  const anonymous=setupShared(undefined,true);anonymous.switchTo({type:'deposit',code:'x'});assert.match(anonymous.error.value,/đăng nhập/);assert.equal(anonymous.calls.length,0);
   const c=setupShared();
   for(const query of [{},{type:'order',code:['a','b']},{type:['order','deposit'],code:'a'},{type:'deposit',code:'  ' }]) c.switchTo(query);
   assert.equal(c.calls.length,0);
@@ -73,22 +74,22 @@ componentTests().then(()=>console.log('component payment tests passed')).catch(e
 
 function contextTests(){
   let token='a'; const env={checkout:core.checkout,window:{location:{origin:'https://example.test'}},localStorage:{getItem:()=>token}};
-  const code=read('src/utils/paymentContext.js').replace(/^import .*;\s*/m,'').replace(/export /g,'');
+  const code=read('src/utils/paymentContext.js').replace(/^import .*;\s*/gm,'').replace(/export /g,'');
   vm.runInNewContext(code+';globalThis.api={saveCheckout,getCheckout,clearCheckout}',env);
   env.api.saveCheckout('x',{type:0,data:'qr'});assert.equal(env.api.getCheckout('x').data,'qr'); token='b';assert.equal(env.api.getCheckout('x'),null);token='a';env.api.clearCheckout('x');assert.equal(env.api.getCheckout('x'),null);
 }
 async function actionTests(){
   const events=[];let response={type:0,data:'raw'};
-  const env={ref:value=>({value}),reactive:value=>value,computed:fn=>({get value(){return fn()}}),onMounted:()=>{},onBeforeUnmount:()=>{},watch:()=>{},nextTick:()=>{},useI18n:()=>({t:x=>x}),useToast:()=>({showToast:()=>{}}),useRoute:()=>({query:{}}),useRouter:()=>({push:x=>events.push(['route',x])}),window:{location:{origin:'https://example.test'}},document:{},PAYMENT_CONFIG:{},formatMoney:x=>x,checkoutOrder:async(...a)=>{events.push(['checkout',...a]);return response},saveCheckout:(code,r)=>{events.push(['save',core.checkout(r,'https://example.test',code)])},console:{error:()=>{}}};
+  const env={ref:value=>({value}),reactive:value=>value,computed:fn=>({get value(){return fn()}}),onMounted:()=>{},onBeforeUnmount:()=>{},watch:()=>{},nextTick:()=>{},useI18n:()=>({t:x=>x}),useToast:()=>({showToast:()=>{}}),useRoute:()=>({query:{}}),useRouter:()=>({push:x=>events.push(['route',x])}),window:{location:{origin:'https://example.test',set href(value){events.push(['navigate',value])}}},URLSearchParams,document:{},PAYMENT_CONFIG:{},formatMoney:x=>x,checkoutOrder:async(...a)=>{events.push(['checkout',...a]);return response},saveCheckout:(code,r)=>{events.push(['save',core.checkout(r,'https://example.test',code)])},transferCheckout:async()=>{},console:{error:()=>{}}};
   let shop=script('src/views/shop/Payment.vue');shop=shop.slice(shop.indexOf('  setup() {')+'  setup() {'.length);shop=shop.slice(0,shop.indexOf('    return {'))+';globalThis.api={processPayment,orderDetail,selectedMethod};';
   vm.runInNewContext(shop,env);env.api.orderDetail.value={trade_no:'x'};env.api.selectedMethod.value=7;
-  for(response of [{type:0,data:'raw'},{type:1,data:'https://gateway.test/?sig=a%2Bb'},{type:-1,data:true}]) {events.length=0;await env.api.processPayment();assert.deepEqual(events.map(x=>x[0]),['checkout','save','route']);assert.equal(events[1][1].type,response.type);if(response.type===1)assert.equal(events[1][1].data,response.data);}
+  for(response of [{type:0,data:'raw'},{type:1,data:'https://gateway.test/?sig=a%2Bb'},{type:-1,data:true}]) {events.length=0;await env.api.processPayment();assert.deepEqual(events.map(x=>x[0]),['checkout','save','navigate']);assert.equal(events[1][1].type,response.type);if(response.type===1)assert.equal(events[1][1].data,response.data);}
   response={type:1,data:'javascript:bad'};events.length=0;await env.api.processPayment();assert.deepEqual(events.map(x=>x[0]),['checkout']);
   const walletEnv={...env, WALLET_CONFIG:{minimumDepositAmount:10000},formatMoneyUnit:x=>x,createSepayDeposit:async(...args)=>{events.push(['create',...args]);return {data:{payment_code:'dep'}}},getDeposits:async()=>({data:[]})};
   let wallet=script('src/views/wallet/NapTien.vue');wallet+=';globalThis.api={handleDeposit,openDepositOrder,customAmount,onCustomAmountInput,selectedAmount,selectedMethod};';vm.runInNewContext(wallet,walletEnv);
   events.length=0;walletEnv.api.customAmount.value='9999';walletEnv.api.onCustomAmountInput();await walletEnv.api.handleDeposit();assert.equal(events.length,0);
-  walletEnv.api.customAmount.value='12000';walletEnv.api.onCustomAmountInput();walletEnv.api.selectedMethod.value=2;await walletEnv.api.handleDeposit();assert.deepEqual(events[0],['create',12000,2]);assert.equal(events[1][1].query.code,'dep');
-  events.length=0;walletEnv.api.openDepositOrder({payment_code:'history'});assert.equal(events[0][1].query.code,'history');
+  walletEnv.api.customAmount.value='12000';walletEnv.api.onCustomAmountInput();walletEnv.api.selectedMethod.value=2;await walletEnv.api.handleDeposit();assert.deepEqual(events[0],['create',12000,2]);assert.equal(new URLSearchParams(events[1][1].split('?')[1]).get('code'),'dep');
+  events.length=0;walletEnv.api.openDepositOrder({payment_code:'history'});assert.equal(new URLSearchParams(events[0][1].split('?')[1]).get('code'),'history');
   assert.doesNotMatch(read('src/views/wallet/NapTien.vue').split('<script')[0],/qr-stage|qr-code|payment-card/i);
 }
 contextTests();actionTests().then(()=>console.log('checkout and wallet action tests passed')).catch(e=>{console.error(e);process.exitCode=1;});

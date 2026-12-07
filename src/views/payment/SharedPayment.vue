@@ -4,7 +4,8 @@
     <h1>{{ selection?.type === 'deposit' ? 'Nạp tiền vào ví' : selection?.type === 'order' ? 'Thanh toán đơn hàng' : 'Thanh toán' }}</h1>
     <p class="intro">Hệ thống tự xác nhận sau khi nhận được thanh toán.</p>
     <p v-if="error" class="error show" role="alert">{{ error }}</p>
-    <router-link v-if="!record" class="btn ghost" :to="selection?.type === 'deposit' ? '/nap-tien' : '/'">Quay lại</router-link>
+    <a v-if="!record && standalone" class="btn ghost" href="/#/login">Đăng nhập hoặc quay lại</a>
+    <router-link v-else-if="!record" class="btn ghost" :to="selection?.type === 'deposit' ? '/nap-tien' : '/'">Quay lại</router-link>
     <main v-if="record" class="layout">
       <section class="card order"><div class="card-head"><h2>Thông tin giao dịch</h2></div><div class="content">
         <div class="amount-label">Tổng thanh toán</div><div class="amount">{{ amount }} đ</div>
@@ -30,7 +31,7 @@
         <p v-else-if="expired" class="notice">Thời gian thanh toán trên trang đã hết. Trạng thái trên máy chủ vẫn có thể thay đổi.</p>
         <div class="status" role="status">{{ statusText(currentStatus) }}</div>
         <div class="timer"><div class="timer-top"><span>Thời gian dự kiến còn lại</span><strong>{{ clock }}</strong></div><div class="bar"><i :style="{ transform: `scaleX(${remaining / 1800})` }"></i></div></div>
-        <div class="actions"><button class="btn" :disabled="checking" @click="load(true)">Kiểm tra trạng thái</button><router-link class="btn ghost" :to="selection.type === 'order' ? { path: '/payment', query: { trade_no: selection.code } } : '/nap-tien'">Quay lại</router-link></div>
+        <div class="actions"><button class="btn" :disabled="checking" @click="load(true)">Kiểm tra trạng thái</button><a v-if="standalone" class="btn ghost" :href="selection.type === 'order' ? '/#/payment?trade_no=' + encodeURIComponent(selection.code) : '/#/nap-tien'">Quay lại</a><router-link v-else class="btn ghost" :to="selection.type === 'order' ? { path: '/payment', query: { trade_no: selection.code } } : '/nap-tien'">Quay lại</router-link></div>
       </div></section>
     </main>
     <p class="footer">ZenTunnel Payment · Giao dịch được xác nhận tự động bởi hệ thống.</p>
@@ -46,6 +47,7 @@ import { formatMoney, formatMoneyUnit } from '@/utils/formatters';
 import { getCheckout, clearCheckout } from '@/utils/paymentContext';
 import { parseQuery, matches, deadline, timestamp, statusText, parseStatus } from '@/utils/paymentCore';
 const route = useRoute();
+const standalone = window.location.pathname === '/payment.html';
 const selection = ref(null), record = ref(null), instruction = ref(null), paymentSession = ref(null), error = ref(''), now = ref(Date.now()), checking = ref(false);
 let generation = 0, ticker, poll;
 const deadlineValue = computed(() => {
@@ -69,7 +71,7 @@ const transferAmount = computed(() => {
 });
 const bankReady = computed(() => !!transferRecord.value?.bank?.bank && transferRecord.value?.bank?.account && transferRecord.value?.payment_code && Number.isSafeInteger(transferAmount.value) && transferAmount.value > 0);
 const qrUrl = computed(() => 'https://qr.sepay.vn/img?' + new URLSearchParams({ bank: transferRecord.value.bank.bank, acc: transferRecord.value.bank.account, amount: String(transferAmount.value), des: transferRecord.value.payment_code, template: 'compact' }));
-async function copy(value) { try { await navigator.clipboard.writeText(String(value)); } catch (_) { error.value = 'Không thể sao chép.'; } }
+async function copy(value) { if (!active.value || Date.now() >= deadlineValue.value) return; try { await navigator.clipboard.writeText(String(value)); } catch (_) { error.value = 'Không thể sao chép.'; } }
 function validSession(data, code) {
   const text = value => typeof value === 'string' && !!value.trim();
   const amount = data?.total_amount;
@@ -108,13 +110,14 @@ async function load(manual = false) {
         }
       }
     }
-  } catch (err) { if (id === generation) { if ([401, 403].includes(err?.response?.status)) { record.value = null; paymentSession.value = null; instruction.value = null; clearCheckout(selected.code); } error.value = manual ? 'Không kiểm tra được trạng thái.' : 'Không tải được giao dịch.'; } }
+  } catch (err) { if (id === generation) { if ([401, 403].includes(err?.response?.status)) { record.value = null; paymentSession.value = null; instruction.value = null; clearCheckout(selected.code); } error.value = [401, 403].includes(err?.response?.status) ? 'Phiên đăng nhập không hợp lệ hoặc không có quyền xem giao dịch.' : manual ? 'Không kiểm tra được trạng thái.' : 'Không tải được giao dịch.'; } }
   finally { if (id === generation) checking.value = false; }
 }
 watch(() => route.fullPath, () => {
   generation++; clearInterval(ticker); clearInterval(poll); if (selection.value?.type === 'order') clearCheckout(selection.value.code); checking.value = false; record.value = null; paymentSession.value = null; instruction.value = null; now.value = Date.now();
   selection.value = parseQuery(route.query);
   if (!selection.value) { error.value = 'Loại hoặc mã giao dịch không hợp lệ.'; return; }
+  if (standalone && !localStorage.getItem('token')) { error.value = 'Vui lòng đăng nhập để xem giao dịch.'; return; }
   error.value = '';
   if (selection.value.type === 'order') instruction.value = getCheckout(selection.value.code);
   load(); ticker = setInterval(() => { now.value = Date.now(); }, 1000);

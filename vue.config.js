@@ -112,7 +112,7 @@ module.exports = defineConfig({
 
   chainWebpack: (config) => {
     config.plugin("copy").tap((args) => {
-      args[0].patterns.push({ from: path.resolve(__dirname, "src/payment/payment.html"), to: "payment.html" });
+      args[0].patterns.push({ from: path.resolve(__dirname, "src/payment/payment.html"), to: "payment-legacy.html" });
       return args;
     });
     if (isProd) {
@@ -124,6 +124,10 @@ module.exports = defineConfig({
             ${enableConfigJS ? `<script src="./${extraScriptFileName}"></script>` : ""}
           `,
         };
+        return args;
+      });
+      config.plugin("html-payment").tap((args) => {
+        args[0].templateParameters = { ...args[0].templateParameters, injectCustomScript: enableConfigJS ? `<script src="./${extraScriptFileName}"></script>` : "" };
         return args;
       });
     }
@@ -141,6 +145,7 @@ module.exports = defineConfig({
 
   pages: {
     index: { entry: "src/main.js", template: "public/index.html", filename: "index.html", title: process.env.VUE_APP_TITLE },
+    payment: { entry: "src/paymentEntry.js", template: "src/paymentTemplate.html", filename: "payment.html" },
   },
 
   devServer: { client: { overlay: false } },
