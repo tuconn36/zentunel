@@ -144,7 +144,7 @@ export default {
       seconds: TOTAL,
       planKey: 'basic',
       order: { name: '', duration: '', price: 0, created: '', trade: '', memo: '' },
-      bank: { name: 'VietinBank', owner: 'HA ANH TU', account: '105876958839' },
+      bank: { name: 'VietinBank', owner: 'HÀ ANH TÚ', account: '105876958839' },
       copied: '',
       toast: '',
       toastShow: false

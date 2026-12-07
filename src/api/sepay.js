@@ -7,7 +7,7 @@ export { getOrderDetail, checkOrderStatus };
 export const SEPAY_CONFIG = {
   bank: 'VietinBank',
   acc: '105876958839',
-  name: 'HA ANH TU',
+  name: 'HÀ ANH TÚ',
   template: 'compact'
 };
 

@@ -516,7 +516,7 @@
               <tbody>
                 <tr v-for="record in paginatedRecords" :key="record.id">
                     <td>{{ formatDate(record.created_at) }}</td>
-                    <td>{{ record.amount || '0.00' }} {{ currencySymbol }}</td>
+                    <td>{{ record.amount || '0' }} {{ currencySymbol }}</td>
                     <td>{{ record.commission_amount }} {{ currencySymbol }}</td>
                     <td>
                       <span class="status-badge" :class="record.commission_status === 1 ? 'confirmed' : 'pending'">
