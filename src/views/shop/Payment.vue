@@ -419,7 +419,7 @@ import { useRoute, useRouter } from 'vue-router';
 import { getOrderDetail, getPaymentMethods, checkOrderStatus, cancelOrder, checkoutOrder } from '@/api/shop';
 import { PAYMENT_CONFIG } from '@/utils/baseConfig';
 import { formatMoney } from '@/utils/formatters';
-import { saveCheckout, transferCheckout } from '@/utils/paymentContext';
+import { saveCheckout, getCheckout } from '@/utils/paymentContext';
 import QrcodeVue from 'qrcode.vue';
 import ConfettiExplosion from 'vue-confetti-explosion';
 import {
@@ -846,8 +846,13 @@ export default {
     const navigateCheckout = async (response) => {
       const code = orderDetail.value.trade_no;
       saveCheckout(code, response);
-      await transferCheckout(code);
-      window.location.href = '/payment.html?' + new URLSearchParams({ type: 'order', code });
+      const instruction = getCheckout(code);
+      if (instruction?.local) {
+        if (!instruction.session) throw new Error('Invalid payment session');
+        window.location.href = response.data;
+        return;
+      }
+      await router.push({ path: '/payment.html', query: { type: 'order', code } });
     };
 
     const processPayment = async () => {
