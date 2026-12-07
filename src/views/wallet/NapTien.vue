@@ -71,10 +71,19 @@
             <small v-if="amountError" class="error-message">{{ amountError }}</small>
           </div>
 
+          <div class="custom-amount">
+            <label for="depositMethod">Phương thức nạp tiền</label>
+            <select id="depositMethod" v-model="selectedMethod">
+              <option :value="null">Chọn phương thức</option>
+              <option v-for="method in methods" :key="method.id" :value="method.id">{{ method.name }}</option>
+            </select>
+            <small v-if="methodsError" class="error-message">Không tải được phương thức nạp tiền.</small>
+          </div>
+
           <div class="deposit-actions">
             <button
               class="btn-order"
-              :disabled="loading.submitting || !isValidAmount"
+              :disabled="loading.submitting || !isValidAmount || !selectedMethod"
               @click="handleDeposit"
             >
               <IconShoppingCart v-if="!loading.submitting" :size="18" />
@@ -82,6 +91,23 @@
               <span>{{ t('targetedUi.deposit.title') }}</span>
             </button>
           </div>
+        </div>
+      </div>
+
+      <div v-if="activeDeposit" class="dashboard-card">
+        <div class="card-header"><h2 class="card-title">Thông tin chuyển khoản</h2></div>
+        <div class="card-body">
+          <template v-if="activeDeposit.status === 0">
+            <img :src="qrUrl" alt="Mã QR nạp tiền" style="display:block;width:250px;max-width:100%;margin:0 auto 16px" />
+            <p>Ngân hàng: <strong>{{ activeDeposit.bank.bank }}</strong></p>
+            <p>Chủ tài khoản: <strong>{{ activeDeposit.bank.name }}</strong></p>
+            <p>Số tài khoản: <strong>{{ activeDeposit.bank.account }}</strong></p>
+            <p>Số tiền: <strong>{{ formatDisplayAmount(activeDeposit.amount) }} đ</strong></p>
+            <p>Nội dung chuyển khoản: <strong>{{ activeDeposit.payment_code }}</strong></p>
+            <p>Chuyển đúng số tiền và nội dung. Giao dịch sai thông tin cần được đối soát.</p>
+            <button type="button" @click="checkDeposit(true)">Kiểm tra trạng thái</button>
+          </template>
+          <p v-else-if="activeDeposit.status === 3">Nạp tiền thành công. Số dư đã được cập nhật.</p>
         </div>
       </div>
 
@@ -97,13 +123,13 @@
           <div v-else class="history-list">
             <div
               v-for="order in paginatedHistory"
-              :key="order.trade_no"
+              :key="order.payment_code"
               class="history-row"
               :class="{ clickable: order.status === 0 }"
               @click="openDepositOrder(order)"
             >
               <div class="history-main">
-                <div class="history-amount">{{ formatAmount(order.total_amount) }} <span>đ</span></div>
+                <div class="history-amount">{{ formatDisplayAmount(order.amount) }} <span>đ</span></div>
                 <div class="history-time">{{ formatHistoryTime(order.created_at) }}</div>
               </div>
               <div class="history-status" :class="getStatusClass(order.status)">
@@ -140,20 +166,29 @@
 </template>
 
 <script setup name="NapTien">
-import { ref, computed, onMounted, reactive } from 'vue';
+import { ref, computed, onMounted, onBeforeUnmount, reactive } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { useRouter } from 'vue-router';
 import { IconAlertCircle, IconShoppingCart } from '@tabler/icons-vue';
 import { useToast } from '@/composables/useToast';
 import { getUserInfo } from '@/api/user';
-import { createOrderDeposit } from '@/api/wallet';
-import { fetchOrderList } from '@/api/orderlist';
+import { createSepayDeposit, getDepositMethods, getDeposits, getDeposit } from '@/api/wallet';
 import { WALLET_CONFIG } from '@/utils/baseConfig';
 import { formatMoney, formatMoneyUnit } from '@/utils/formatters';
 
 const { showToast } = useToast();
 const { t } = useI18n();
-const router = useRouter();
+const methods = ref([]);
+const selectedMethod = ref(null);
+const methodsError = ref(false);
+const activeDeposit = ref(null);
+let pollTimer = null;
+let checking = false;
+const qrUrl = computed(() => {
+  const deposit = activeDeposit.value;
+  if (!deposit) return '';
+  const query = new URLSearchParams({ bank: deposit.bank.bank, acc: deposit.bank.account, amount: String(deposit.amount), des: deposit.payment_code, template: 'compact' });
+  return 'https://qr.sepay.vn/img?' + query.toString();
+});
 
 const userBalance = ref(0);
 const presetAmounts = ref(WALLET_CONFIG.presetAmounts || [10000, 20000, 50000, 100000, 200000, 500000, 1000000, 2000000]);
@@ -214,20 +249,18 @@ const formatHistoryTime = (timestamp) => {
 };
 
 const openDepositOrder = (order) => {
-  if (!order || order.status !== 0 || !order.trade_no) return;
-  router.push({
-    path: '/payment',
-    query: { trade_no: order.trade_no, type: 'deposit' }
-  });
+  if (!order || order.status !== 0 || !order.payment_code) return;
+  activeDeposit.value = order;
+  startPolling();
+  checkDeposit();
 };
 
 const fetchDepositHistory = async () => {
   historyLoading.value = true;
   historyError.value = false;
   try {
-    const result = await fetchOrderList();
-    const list = result && result.data ? result.data : [];
-    depositOrders.value = list.filter((item) => item.period === 'deposit');
+    const result = await getDeposits();
+    depositOrders.value = Array.isArray(result?.data) ? result.data : [];
     historyPage.value = 1;
   } catch (error) {
     depositOrders.value = [];
@@ -253,8 +286,8 @@ const onCustomAmountInput = () => {
     amountErrorKey.value = '';
     return;
   }
-  const amount = parseFloat(customAmount.value);
-  if (isNaN(amount) || amount <= 0) {
+  const amount = Number(customAmount.value);
+  if (!Number.isSafeInteger(amount) || amount <= 0 || amount > 21474836) {
     amountErrorKey.value = 'targetedUi.deposit.amountInvalid';
   } else if (amount < minimumDepositAmount) {
     amountErrorKey.value = 'targetedUi.deposit.amountMinimum';
@@ -265,13 +298,13 @@ const onCustomAmountInput = () => {
 
 const currentAmount = computed(() => {
   if (selectedAmount.value) return selectedAmount.value;
-  if (customAmount.value && parseFloat(customAmount.value) >= minimumDepositAmount) {
-    return parseFloat(customAmount.value);
+  if (customAmount.value && Number(customAmount.value) >= minimumDepositAmount) {
+    return Number(customAmount.value);
   }
   return null;
 });
 
-const isValidAmount = computed(() => currentAmount.value !== null && !amountErrorKey.value);
+const isValidAmount = computed(() => Number.isSafeInteger(currentAmount.value) && currentAmount.value >= minimumDepositAmount && currentAmount.value <= 21474836 && !amountErrorKey.value);
 
 const fetchUserBalance = async () => {
   loading.balance = true;
@@ -295,18 +328,11 @@ const handleDeposit = async () => {
   }
   try {
     loading.submitting = true;
-    const amountInCents = Math.round(currentAmount.value * 100);
-    const response = await createOrderDeposit(amountInCents);
-    if (response && response.data) {
-      showToast(t('targetedUi.deposit.success'), 'success', { translate: false });
-      router.push({
-        path: '/payment',
-        query: {
-          trade_no: response.data,
-          type: 'deposit'
-        }
-      });
-    }
+    const response = await createSepayDeposit(currentAmount.value, selectedMethod.value);
+    if (!response?.data?.payment_code) throw new Error('Không tạo được yêu cầu nạp tiền');
+    activeDeposit.value = response.data;
+    startPolling();
+    fetchDepositHistory();
   } catch (error) {
     const message = error.response?.message || error.message;
     showToast(message || t('targetedUi.deposit.failed'), 'error', { translate: !!message });
@@ -315,10 +341,45 @@ const handleDeposit = async () => {
   }
 };
 
-onMounted(() => {
+const checkDeposit = async (manual = false) => {
+  if (checking || !activeDeposit.value?.payment_code) return;
+  const code = activeDeposit.value.payment_code;
+  checking = true;
+  try {
+    const response = await getDeposit(code);
+    if (activeDeposit.value?.payment_code !== code || !response?.data) return;
+    activeDeposit.value = response.data;
+    if (response.data.status === 3) {
+      clearInterval(pollTimer);
+      fetchUserBalance();
+      fetchDepositHistory();
+    } else if (manual) {
+      showToast('Chưa nhận được giao dịch.', 'info', { translate: false });
+    }
+  } catch {
+    if (manual) showToast('Không kiểm tra được trạng thái nạp tiền.', 'error', { translate: false });
+  } finally {
+    checking = false;
+  }
+};
+
+const startPolling = () => {
+  clearInterval(pollTimer);
+  pollTimer = setInterval(() => { if (!document.hidden) checkDeposit(); }, 5000);
+};
+
+onMounted(async () => {
   fetchUserBalance();
   fetchDepositHistory();
+  try {
+    const response = await getDepositMethods();
+    methods.value = Array.isArray(response?.data) ? response.data : [];
+    if (methods.value.length === 1) selectedMethod.value = methods.value[0].id;
+  } catch {
+    methodsError.value = true;
+  }
 });
+onBeforeUnmount(() => clearInterval(pollTimer));
 </script>
 
 <style lang="scss" scoped>
@@ -512,6 +573,16 @@ onMounted(() => {
       color: var(--secondary-text-color);
       margin-bottom: 10px;
       font-weight: 500;
+    }
+
+    select {
+      width: 100%;
+      height: 50px;
+      padding: 0 16px;
+      border: 1px solid var(--border-color);
+      border-radius: 10px;
+      background: var(--card-bg-color);
+      color: var(--text-color);
     }
 
     .input-container {
