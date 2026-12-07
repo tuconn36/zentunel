@@ -304,6 +304,9 @@ const routes = [
         }
 
       },
+{ path: 'payment.html', name: 'SharedPayment',
+  component: () => import('@/views/payment/SharedPayment.vue'),
+  meta: { requiresAuth: true } },
 { path: 'checkout/payment', name: 'CheckoutPayment',
   component: () => import('@/views/checkout/CheckoutPayment.vue'),
   meta: { requiresAuth: true, activeNav: 'Shop' } },

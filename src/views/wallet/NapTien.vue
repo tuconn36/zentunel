@@ -94,57 +94,6 @@
         </div>
       </div>
 
-<div v-if="activeDeposit" class="dashboard-card">
-  <div class="card-header">
-    <h2 class="card-title">Thông tin chuyển khoản</h2>
-  </div>
-
-  <div class="card-body">
-    <template v-if="activeDeposit.status === 0 || activeDeposit.status === 1">
-      <img
-        v-if="activeDeposit.status === 0"
-        :src="qrUrl"
-        alt="Mã QR nạp tiền"
-        style="display:block;width:250px;max-width:100%;margin:0 auto 16px"
-      />
-
-      <p>Ngân hàng: <strong>{{ activeDeposit.bank.bank }}</strong></p>
-      <p>Chủ tài khoản: <strong>{{ activeDeposit.bank.name }}</strong></p>
-      <p>Số tài khoản: <strong>{{ activeDeposit.bank.account }}</strong></p>
-      <p>Số tiền: <strong>{{ formatDisplayAmount(activeDeposit.amount) }} đ</strong></p>
-      <p>Nội dung chuyển khoản: <strong>{{ activeDeposit.payment_code }}</strong></p>
-
-      <p v-if="activeDeposit.status === 0">
-        Chuyển đúng số tiền và nội dung để hệ thống tự động xác nhận.
-      </p>
-      <p v-else>Đã nhận giao dịch, đang xử lý.</p>
-
-      <button
-        v-if="activeDeposit.status === 0"
-        type="button"
-        @click="checkDeposit(true)"
-      >
-        Kiểm tra trạng thái
-      </button>
-    </template>
-
-    <p v-else-if="activeDeposit.status === 3">
-      Nạp tiền thành công. Số dư đã được cập nhật.
-    </p>
-
-    <p v-else-if="activeDeposit.status === 2">
-      Yêu cầu nạp tiền đã bị hủy.
-    </p>
-
-    <p v-else-if="activeDeposit.status === 4">
-      Yêu cầu nạp tiền đã được xử lý theo trạng thái quy đổi.
-    </p>
-
-    <p v-else>Trạng thái nạp tiền không xác định.</p>
-  </div>
-</div>
-
-
       <div class="dashboard-card history-card">
         <div class="card-header">
           <h2 class="card-title">{{ t('targetedUi.deposit.historyTitle') }}</h2>
@@ -200,12 +149,13 @@
 </template>
 
 <script setup name="NapTien">
-import { ref, computed, onMounted, onBeforeUnmount, reactive } from 'vue';
+import { ref, computed, onMounted, reactive, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { useRoute, useRouter } from 'vue-router';
 import { IconAlertCircle, IconShoppingCart } from '@tabler/icons-vue';
 import { useToast } from '@/composables/useToast';
 import { getUserInfo } from '@/api/user';
-import { createSepayDeposit, getDepositMethods, getDeposits, getDeposit } from '@/api/wallet';
+import { createSepayDeposit, getDepositMethods, getDeposits } from '@/api/wallet';
 import { WALLET_CONFIG } from '@/utils/baseConfig';
 import { formatMoney, formatMoneyUnit } from '@/utils/formatters';
 
@@ -214,15 +164,8 @@ const { t } = useI18n();
 const methods = ref([]);
 const selectedMethod = ref(null);
 const methodsError = ref(false);
-const activeDeposit = ref(null);
-let pollTimer = null;
-let checking = false;
-const qrUrl = computed(() => {
-  const deposit = activeDeposit.value;
-  if (!deposit) return '';
-  const query = new URLSearchParams({ bank: deposit.bank.bank, acc: deposit.bank.account, amount: String(deposit.amount), des: deposit.payment_code, template: 'compact' });
-  return 'https://qr.sepay.vn/img?' + query.toString();
-});
+const router = useRouter();
+const route = useRoute();
 
 const userBalance = ref(0);
 const presetAmounts = ref(WALLET_CONFIG.presetAmounts || [10000, 20000, 50000, 100000, 200000, 500000, 1000000, 2000000]);
@@ -285,14 +228,7 @@ const formatHistoryTime = (timestamp) => {
 const openDepositOrder = (order) => {
   if (!order || !order.payment_code) return;
 
-  activeDeposit.value = order;
-
-  if (order.status === 0 || order.status === 1) {
-    startPolling();
-    checkDeposit();
-  } else {
-    clearInterval(pollTimer);
-  }
+  router.push({ path: '/payment.html', query: { type: 'deposit', code: order.payment_code } });
 };
 
 const fetchDepositHistory = async () => {
@@ -336,6 +272,14 @@ const onCustomAmountInput = () => {
   }
 };
 
+watch(() => route.query.amount, (amount) => {
+  if (typeof amount !== 'string' || !/^\d+$/.test(amount)) return;
+  const value = Number(amount);
+  if (!Number.isSafeInteger(value) || value <= 0 || value > 21474836) return;
+  customAmount.value = amount;
+  onCustomAmountInput();
+}, { immediate: true });
+
 const currentAmount = computed(() => {
   if (selectedAmount.value) return selectedAmount.value;
   if (customAmount.value && Number(customAmount.value) >= minimumDepositAmount) {
@@ -370,42 +314,13 @@ const handleDeposit = async () => {
     loading.submitting = true;
     const response = await createSepayDeposit(currentAmount.value, selectedMethod.value);
     if (!response?.data?.payment_code) throw new Error('Không tạo được yêu cầu nạp tiền');
-    activeDeposit.value = response.data;
-    startPolling();
-    fetchDepositHistory();
+    await router.push({ path: '/payment.html', query: { type: 'deposit', code: response.data.payment_code } });
   } catch (error) {
     const message = error.response?.message || error.message;
     showToast(message || t('targetedUi.deposit.failed'), 'error', { translate: !!message });
   } finally {
     loading.submitting = false;
   }
-};
-
-const checkDeposit = async (manual = false) => {
-  if (checking || !activeDeposit.value?.payment_code) return;
-  const code = activeDeposit.value.payment_code;
-  checking = true;
-  try {
-    const response = await getDeposit(code);
-    if (activeDeposit.value?.payment_code !== code || !response?.data) return;
-    activeDeposit.value = response.data;
-    if (response.data.status === 3) {
-      clearInterval(pollTimer);
-      fetchUserBalance();
-      fetchDepositHistory();
-    } else if (manual) {
-      showToast('Chưa nhận được giao dịch.', 'info', { translate: false });
-    }
-  } catch {
-    if (manual) showToast('Không kiểm tra được trạng thái nạp tiền.', 'error', { translate: false });
-  } finally {
-    checking = false;
-  }
-};
-
-const startPolling = () => {
-  clearInterval(pollTimer);
-  pollTimer = setInterval(() => { if (!document.hidden) checkDeposit(); }, 5000);
 };
 
 onMounted(async () => {
@@ -419,7 +334,6 @@ onMounted(async () => {
     methodsError.value = true;
   }
 });
-onBeforeUnmount(() => clearInterval(pollTimer));
 </script>
 
 <style lang="scss" scoped>

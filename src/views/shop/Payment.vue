@@ -419,6 +419,7 @@ import { useRoute, useRouter } from 'vue-router';
 import { getOrderDetail, getPaymentMethods, checkOrderStatus, cancelOrder, checkoutOrder } from '@/api/shop';
 import { PAYMENT_CONFIG } from '@/utils/baseConfig';
 import { formatMoney } from '@/utils/formatters';
+import { saveCheckout } from '@/utils/paymentContext';
 import QrcodeVue from 'qrcode.vue';
 import ConfettiExplosion from 'vue-confetti-explosion';
 import {
@@ -842,6 +843,12 @@ export default {
       return method ? method.name : '';
     };
     
+    const navigateCheckout = (response) => {
+      const code = orderDetail.value.trade_no;
+      saveCheckout(code, response);
+      router.push({ path: '/payment.html', query: { type: 'order', code } });
+    };
+
     const processPayment = async () => {
       if (!selectedMethod.value) {
         showToast(t('payment.select_method_first'), 'warning');
@@ -853,22 +860,7 @@ export default {
       try {
         const response = await checkoutOrder(orderDetail.value.trade_no, selectedMethod.value);
         
-        if (response.type === 1 && typeof response.data === 'string') {
-          const paymentUrl = new URL(response.data, window.location.href);
-          if (!['http:', 'https:'].includes(paymentUrl.protocol)) throw new Error('Invalid payment URL');
-          if (paymentUrl.origin === 'https://zentunel.id.vn' && paymentUrl.pathname === '/payment.html') {
-            paymentUrl.searchParams.set('code', orderDetail.value.trade_no);
-          }
-          window.location.href = paymentUrl.href;
-        } else if (response.type === 0 && typeof response.data === 'string') {
-          paymentQRCode.value = response.data;
-          showPaymentModal.value = true;
-          startPaymentCheck();
-        } else if (response.type === -1 && response.data === true) {
-          startPaymentCheck();
-        } else {
-          throw new Error('Invalid checkout response');
-        }
+        navigateCheckout(response);
       } catch (error) {
         console.error('发起支付失败:', error);
         showToast(t('payment.check_failed'), 'error');

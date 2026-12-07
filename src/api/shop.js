@@ -95,11 +95,16 @@ export function submitOrder(data) {
 
 
 
+export function getPaymentSession(tradeNo, session) {
+  return request({ url: '/guest/payment/session', method: 'post', data: { trade_no: tradeNo, session } });
+}
+
 export function getOrderDetail(tradeNo) {
 
   return request({
 
-    url: `/user/order/detail?trade_no=${tradeNo}`,
+    url: '/user/order/detail',
+    params: { trade_no: tradeNo },
 
     method: 'get'
 
@@ -131,7 +136,8 @@ export function checkOrderStatus(tradeNo) {
 
   return request({
 
-    url: `/user/order/check?trade_no=${tradeNo}`,
+    url: '/user/order/check',
+    params: { trade_no: tradeNo },
 
     method: 'get'
 
