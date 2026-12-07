@@ -1,0 +1,408 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#081225">
+<meta name="referrer" content="no-referrer">
+<title>Thanh toán | ZenTunnel</title>
+<style>
+:root{color-scheme:dark;--bg:#060d1b;--surface:#0e1b30;--raised:#13243e;--line:#1f3250;--muted:#8fa3bf;--text:#eef5ff;--blue:#3b82f6;--cyan:#38d5f8;--green:#34d399;--amber:#fbbf24;--red:#fb7185}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;min-height:100vh;color:var(--text);font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:calc(24px + env(safe-area-inset-top,0px)) 16px calc(40px + env(safe-area-inset-bottom,0px));
+background:radial-gradient(circle at 50% -140px,transparent 0 120px,#38d5f810 121px 122px,transparent 123px 200px,#38d5f80c 201px 202px,transparent 203px 290px,#38d5f808 291px 292px,transparent 293px 400px,#38d5f806 401px 402px,transparent 403px),radial-gradient(700px 380px at 50% -8%,#123667 0%,transparent 70%),var(--bg)}
+.wrap{max-width:980px;margin:auto}
+:focus-visible{outline:2px solid var(--cyan);outline-offset:2px;border-radius:8px}
+
+.brand{display:flex;align-items:center;justify-content:space-between;margin:0 0 34px}
+.brand-left{display:flex;align-items:center;gap:12px;font-weight:800;letter-spacing:2px;font-size:15px}
+.logo{width:40px;height:40px;border-radius:12px;background:linear-gradient(140deg,#2563eb,#38d5f8);display:grid;place-items:center;box-shadow:0 0 0 1px #ffffff22 inset,0 10px 30px #2563eb55}
+.logo svg{width:22px}
+.secure{display:flex;align-items:center;gap:7px;font-size:13px;color:#a9d4ff;border:1px solid #23466d;border-radius:99px;padding:8px 14px;background:#0a1f38cc}
+.secure svg{width:14px;height:14px;color:var(--green)}
+
+h1{font-size:clamp(28px,4.6vw,42px);letter-spacing:-1.2px;line-height:1.1;margin:0 0 12px;text-align:center;font-weight:800}
+.intro{text-align:center;color:var(--muted);margin:0 auto 34px;font-size:15px;max-width:44ch;line-height:1.65}
+
+.layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(320px,.95fr);gap:22px;align-items:start}
+.card{border-radius:26px;overflow:hidden}
+.card.order{background:linear-gradient(180deg,#0d1a2f99,#0a1526cc);border:1px solid var(--line);border-radius:26px 26px 26px 10px}
+.card.pay-card{background:linear-gradient(170deg,#16294a,#0e1c33);border:1px solid #2a4468;box-shadow:0 30px 80px #02081a99,0 0 0 1px #38d5f80f;border-radius:26px 26px 10px 26px}
+.card-head{padding:20px 24px 4px}
+.card-head h2{font-size:16px;margin:0;font-weight:700;color:#cfe3ff}
+.content{padding:18px 24px 26px}
+
+.amount-label{font-size:13px;color:var(--muted);font-weight:600}
+.amount-row{display:flex;align-items:center;gap:14px;margin:6px 0 22px;flex-wrap:wrap}
+.amount{font-size:clamp(38px,7vw,52px);letter-spacing:-2px;font-weight:800;color:#fff;font-variant-numeric:tabular-nums;line-height:1}
+
+.info-row{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:14px 0;border-top:1px solid #1b2d48;font-size:14px}
+.info-row>span{color:var(--muted);flex:none}
+.info-row strong{text-align:right;overflow-wrap:anywhere;font-weight:600}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.3px}
+.pay-card .info-row{border-top-color:#223a5c}
+
+.copy-row{display:flex;align-items:center;gap:10px;min-width:0}
+.copy{flex:none;border:1px solid #35557d;background:#16304f;color:#bfe0ff;border-radius:99px;padding:6px 13px;font:inherit;font-size:13px;font-weight:600;cursor:pointer;transition:background .15s,color .15s,border-color .15s}
+.copy:hover{background:#1e406a}
+.copy.done{background:#0f3a2d;border-color:#1c6b50;color:#8bf0c5}
+
+.notice{font-size:13px;color:#a3b6cf;line-height:1.7;margin:18px 0 0;padding:14px 16px;background:#071322;border-left:3px solid var(--amber);border-radius:4px 12px 12px 4px}
+.notice b{color:#fff}
+
+.qr-stage{padding:14px;margin:6px auto 18px;width:min(100%,300px)}
+.qr-wrap{background:#fff;border-radius:16px;padding:14px;position:relative;box-shadow:0 0 60px #38d5f833,0 14px 40px #0006}
+.qr-wrap img{display:block;width:100%;aspect-ratio:1;object-fit:contain}
+.qr-wrap::before{content:"";position:absolute;inset:-12px;pointer-events:none;border-radius:10px;
+background:
+linear-gradient(var(--cyan),var(--cyan)) top left/26px 3px,linear-gradient(var(--cyan),var(--cyan)) top left/3px 26px,
+linear-gradient(var(--cyan),var(--cyan)) top right/26px 3px,linear-gradient(var(--cyan),var(--cyan)) top right/3px 26px,
+linear-gradient(var(--cyan),var(--cyan)) bottom left/26px 3px,linear-gradient(var(--cyan),var(--cyan)) bottom left/3px 26px,
+linear-gradient(var(--cyan),var(--cyan)) bottom right/26px 3px,linear-gradient(var(--cyan),var(--cyan)) bottom right/3px 26px;background-repeat:no-repeat}
+.qr-wrap::after{content:"";position:absolute;left:10px;right:10px;top:10px;height:2px;border-radius:2px;background:linear-gradient(90deg,transparent,var(--cyan),transparent);box-shadow:0 0 14px 2px #38d5f899;animation:scan 3.2s ease-in-out infinite;pointer-events:none}
+@keyframes scan{0%,100%{transform:translateY(0);opacity:0}10%,90%{opacity:1}50%{transform:translateY(calc(100% * 0 + var(--h,250px)))}}
+.qr-wrap.loading::after,.qr-wrap.expired::after,.qr-wrap.dead::after{display:none}
+.qr-wrap.paid::after{animation:none;inset:0;left:0;right:0;top:0;height:auto;border-radius:16px;background:#ffffffeb;box-shadow:none;display:grid;place-items:center;content:"✓";color:#10b981;font-size:96px;font-weight:800;opacity:1}
+.qr-placeholder{color:#3a4a63;aspect-ratio:1;display:grid;place-items:center;text-align:center;font-weight:600;font-size:13px;line-height:1.5;padding:8px}
+.qr-placeholder svg{width:84px;height:84px;opacity:.55;margin-bottom:8px}
+.qr-wrap.loading .qr-placeholder{animation:fade 1.4s ease-in-out infinite}
+.qr-wrap.expired img{opacity:.12;filter:blur(3px)}
+.qr-expired{position:absolute;inset:0;display:none;place-items:center;text-align:center;color:#17243a;font-weight:800;font-size:15px;padding:20px}
+.qr-wrap.expired .qr-expired{display:grid}
+@keyframes fade{50%{opacity:.4}}
+
+.scan-note{text-align:center;color:var(--muted);font-size:13px;margin:0 0 14px}
+
+.status{display:flex;align-items:center;justify-content:center;gap:10px;padding:13px;margin-top:18px;border:1px solid #2a5584;background:#0a2442;border-radius:99px;color:#b4d9ff;font-weight:700;font-size:14px;transition:background .3s,border-color .3s,color .3s}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--amber);box-shadow:0 0 0 5px #fbbf2420;animation:pulse 1.5s infinite;flex:none}
+@keyframes pulse{50%{opacity:.35}}
+.status.paid{color:#8bf0c5;border-color:#176044;background:#08291f}
+.status.paid .dot{background:var(--green);animation:none;box-shadow:0 0 0 5px #34d39922}
+.status.failed{color:#ffabb8;border-color:#743347;background:#2c1420}
+.status.failed .dot{background:var(--red);animation:none;box-shadow:0 0 0 5px #fb718522}
+
+.timer{margin-top:18px;color:var(--muted);font-size:13px}
+.timer-top{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:9px}
+.timer strong{color:#fff;font-size:22px;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-.5px}
+.bar{height:4px;border-radius:99px;background:#1a2e4c;overflow:hidden}
+.bar i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#2563eb,#38d5f8);transform-origin:left;transition:transform 1s linear,background .4s}
+.bar.warn i{background:var(--amber)}
+.bar.danger i{background:var(--red)}
+
+.actions{display:grid;gap:10px;margin-top:22px}
+.btn{display:block;width:100%;text-align:center;text-decoration:none;border:0;border-radius:14px;padding:16px;background:linear-gradient(100deg,#2f6df0,#0ea5c9);color:#fff;font:inherit;font-weight:700;font-size:16px;cursor:pointer;box-shadow:0 10px 30px #2563eb44;transition:transform .12s,opacity .2s,box-shadow .2s}
+.btn:hover{box-shadow:0 12px 34px #2563eb66}
+.btn:active{transform:scale(.98)}
+.btn:disabled{opacity:.5;cursor:default;box-shadow:none}
+.btn.ghost{background:#12253f;border:1px solid #2f4d73;box-shadow:none;color:#c4e0ff}
+.btn[hidden]{display:none}
+
+.error{display:none;gap:12px;align-items:center;justify-content:space-between;padding:14px 16px;border-radius:14px;background:#2c1420;color:#ffc2cc;border:1px solid #713044;font-size:14px;line-height:1.55;margin-bottom:18px}
+.error.show{display:flex}
+.error button{flex:none;border:1px solid #8f4358;background:#4a2231;color:#ffd5db;border-radius:99px;padding:8px 14px;font:inherit;font-weight:700;cursor:pointer}
+.error button[hidden]{display:none}
+
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translate(-50%,20px);background:#13294a;border:1px solid #2f5584;color:#dcecff;padding:12px 18px;border-radius:99px;font-size:14px;box-shadow:0 12px 40px #0008;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;max-width:calc(100% - 32px);text-align:center;z-index:10}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+
+.footer{text-align:center;color:#62768f;font-size:12px;margin:28px 0 0}
+.skeleton{display:inline-block;width:7ch;height:.8em;border-radius:8px;background:#1b2e49;animation:fade 1.4s ease-in-out infinite;vertical-align:middle}
+
+@media(max-width:720px){
+  body{padding-left:12px;padding-right:12px}
+  .brand{margin-bottom:24px}
+  .intro{margin-bottom:24px}
+  .layout{grid-template-columns:1fr}
+  .pay-card{order:-1}
+  .card-head{padding:18px 18px 2px}
+  .content{padding:16px 18px 22px}
+  .secure span{display:none}
+  .secure{padding:9px}
+}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="brand">
+    <div class="brand-left"><div class="logo" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><path d="M12 2 4.5 5v6.2c0 5 3.2 8.8 7.5 10.8 4.3-2 7.5-5.8 7.5-10.8V5L12 2Z"/><path d="m8.5 12 2.2 2.2 4.8-5"/></svg></div><span>ZEN<span style="color:#60a5fa">TUNNEL</span></span></div>
+    <div class="secure"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><span>Thanh toán an toàn</span></div>
+  </header>
+
+  <h1>Hoàn tất thanh toán</h1>
+  <p class="intro">Quét mã QR bằng ứng dụng ngân hàng. Hệ thống tự xác nhận trong vài giây sau khi nhận được tiền.</p>
+
+  <div id="error" class="error" role="alert"><span id="errorText"></span><button id="retryBtn" type="button" hidden>Thử lại</button></div>
+
+  <main class="layout">
+    <section class="card order" aria-labelledby="orderTitle">
+      <div class="card-head"><h2 id="orderTitle">Thông tin đơn hàng</h2></div>
+      <div class="content">
+        <div class="amount-label">Tổng thanh toán</div>
+        <div class="amount-row">
+          <div class="amount" id="amount"><span class="skeleton"></span></div>
+          <button class="copy" type="button" data-copy="amount" hidden id="copyAmount">Chép số tiền</button>
+        </div>
+        <div class="info-row"><span>Mã đơn hàng</span><strong class="mono" id="tradeNo">Đang tải…</strong></div>
+        <div class="info-row"><span>Gói dịch vụ</span><strong id="planName">—</strong></div>
+        <div class="info-row"><span>Thời gian tạo</span><strong id="createdAt">—</strong></div>
+        <div class="info-row"><span>Trạng thái</span><strong id="orderState">Đang tải…</strong></div>
+        <div class="notice">Chuyển <b>đúng số tiền</b> và <b>đúng nội dung</b> hiển thị. Sai nội dung có thể khiến đơn không được xác nhận tự động.</div>
+      </div>
+    </section>
+
+    <section class="card pay-card" aria-labelledby="payTitle">
+      <div class="card-head"><h2 id="payTitle">Quét mã VietQR</h2></div>
+      <div class="content">
+        <div class="qr-stage"><div class="qr-wrap loading" id="qrWrap">
+          <div class="qr-placeholder"><div><svg viewBox="0 0 100 100" fill="none" stroke="#3a4a63" stroke-width="7" aria-hidden="true"><rect x="5" y="5" width="32" height="32"/><rect x="63" y="5" width="32" height="32"/><rect x="5" y="63" width="32" height="32"/><path d="M17 17h8v8h-8zM75 17h8v8h-8zM17 75h8v8h-8zM52 8v15h8M48 48h9v9h-9zM66 52h8v8h-8zM50 68h9v9h-9zM70 72h8v8h-8zM86 50v12"/></svg><div>Đang tạo mã QR…</div></div></div>
+          <div class="qr-expired">Mã QR đã hết hạn.<br>Hãy tạo đơn mới.</div>
+        </div></div>
+        <p class="scan-note">Mở ứng dụng ngân hàng, chọn quét mã QR</p>
+
+        <div class="info-row"><span>Ngân hàng</span><strong id="bankName">—</strong></div>
+        <div class="info-row"><span>Chủ tài khoản</span><strong id="accountName">—</strong></div>
+        <div class="info-row"><span>Số tài khoản</span><div class="copy-row"><strong class="mono" id="accountNo">—</strong><button class="copy" type="button" data-copy="accountNo">Chép</button></div></div>
+        <div class="info-row"><span>Nội dung CK</span><div class="copy-row"><strong class="mono" id="memo">—</strong><button class="copy" type="button" data-copy="memo">Chép</button></div></div>
+
+        <div class="status" id="status" role="status" aria-live="polite"><i class="dot"></i><span>Đang chờ thanh toán</span></div>
+
+        <div class="timer">
+          <div class="timer-top"><span>Thời gian còn lại</span><strong id="countdown">30:00</strong></div>
+          <div class="bar" id="bar"><i id="barFill"></i></div>
+        </div>
+
+        <div class="actions">
+          <button class="btn" type="button" id="checkBtn">Tôi đã chuyển khoản</button>
+          <a class="btn ghost" id="backBtn" href="#" hidden>Quay lại ZenTunnel</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <p class="footer">ZenTunnel Payment · Giao dịch được xác nhận tự động bởi hệ thống.</p>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+/*
+ * CẤU HÌNH TÍCH HỢP
+ * 1) API_BASE: địa chỉ XBoard.
+ * 2) SESSION_ENDPOINT: backend phát hành phiên thanh toán dùng một lần.
+ *    POST /user/payment/session { trade_no, session }
+ *    Trả về: { data: { trade_no, total_amount, status, created_at,
+ *      plan:{name}, bank:{bank,account,name}, payment_code, session_id } }
+ * 3) STATUS_ENDPOINT: GET /user/payment/session/status?session_id=...
+ *    Trả về: { data: { status } } — status=3 hoặc 4 là đã thanh toán, 2 là đã hủy.
+ * 4) RETURN_URL: trang quay lại sau khi thanh toán xong hoặc đơn hết hạn.
+ * Không truyền token đăng nhập dài hạn qua URL.
+ */
+const CONFIG = {
+  API_BASE: 'https://api.zentunel.id.vn/api/v1',
+  SESSION_ENDPOINT: '/user/payment/session',
+  STATUS_ENDPOINT: '/user/payment/session/status',
+  RETURN_URL: 'https://zentunel.id.vn/',
+  POLL_MS: 5000,
+  POLL_MAX_MS: 30000,
+  EXPIRE_SECONDS: 1800
+};
+
+const $ = id => document.getElementById(id);
+const params = new URLSearchParams(location.search);
+const tradeNo = params.get('trade_no') || '';
+const sessionToken = params.get('session') || '';
+// Xóa token phiên khỏi thanh địa chỉ để không bị lộ qua lịch sử trình duyệt hay ảnh chụp màn hình.
+if (sessionToken) { try { history.replaceState(null, '', location.pathname + (tradeNo ? '?trade_no=' + encodeURIComponent(tradeNo) : '')); } catch {} }
+
+let sessionId = '', order = null, deadline = 0, pollTimer = null, ticker = null, checking = false, pollDelay = CONFIG.POLL_MS, finished = false, toastTimer = null;
+
+const money = n => (Number(n || 0) / 100).toLocaleString('vi-VN') + 'đ';
+const dateText = t => t ? new Date(Number(t) * 1000).toLocaleString('vi-VN') : '—';
+const isPaid = s => s === 3 || s === 4;
+
+function toast(msg) {
+  const el = $('toast'); el.textContent = msg; el.classList.add('show');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
+}
+function showError(msg, canRetry) {
+  $('errorText').textContent = msg; $('retryBtn').hidden = !canRetry; $('error').classList.add('show');
+}
+function hideError() { $('error').classList.remove('show'); }
+function setStatus(kind, text) {
+  const el = $('status'); el.className = 'status ' + kind;
+  el.innerHTML = '<i class="dot"></i><span></span>'; el.querySelector('span').textContent = text;
+  $('orderState').textContent = text;
+}
+function stopAll() { finished = true; clearTimeout(pollTimer); clearInterval(ticker); }
+function showBack(label) { const a = $('backBtn'); a.href = CONFIG.RETURN_URL; a.textContent = label || 'Quay lại ZenTunnel'; a.hidden = false; }
+
+async function api(path, options = {}) {
+  const response = await fetch(CONFIG.API_BASE + path, { ...options, headers: { 'Accept': 'application/json', 'Content-Type': 'application/json', ...(options.headers || {}) } });
+  const json = await response.json().catch(() => ({}));
+  if (!response.ok || json.success === false) throw new Error(json.message || `Lỗi API (${response.status})`);
+  return json;
+}
+
+function setQrFallback(text) {
+  $('qrWrap').classList.remove('loading');
+  const ph = $('qrWrap').querySelector('.qr-placeholder div');
+  if (ph) ph.lastElementChild.textContent = text;
+}
+
+function renderOrder(data) {
+  order = data;
+  const memo = data.payment_code || data.trade_no || tradeNo;
+  const amountVnd = Math.round(Number(data.total_amount || 0) / 100);
+  $('tradeNo').textContent = data.trade_no || tradeNo;
+  $('amount').textContent = money(data.total_amount);
+  $('amount').dataset.value = String(amountVnd);
+  $('copyAmount').hidden = !(amountVnd > 0);
+  $('planName').textContent = data.plan?.name || data.plan_name || 'Đơn hàng ZenTunnel';
+  $('createdAt').textContent = dateText(data.created_at);
+  $('bankName').textContent = data.bank?.bank || 'Chưa cấu hình';
+  $('accountName').textContent = data.bank?.name || '—';
+  $('accountNo').textContent = data.bank?.account || '—';
+  $('memo').textContent = memo;
+
+  if (data.bank?.bank && data.bank?.account && amountVnd > 0) {
+    const q = new URLSearchParams({ acc: data.bank.account, bank: data.bank.bank, amount: String(amountVnd), des: memo, template: 'compact' });
+    const img = document.createElement('img');
+    img.alt = 'Mã QR VietQR thanh toán ' + money(data.total_amount);
+    img.onload = () => { $('qrWrap').classList.remove('loading'); $('qrWrap').style.setProperty('--h', ($('qrWrap').clientHeight-22)+'px'); };
+    img.onerror = () => { $('qrWrap').replaceChildren(Object.assign(document.createElement('div'), { className: 'qr-placeholder', textContent: 'Không tải được mã QR. Hãy chuyển khoản thủ công theo thông tin bên cạnh.' })); $('qrWrap').classList.remove('loading'); };
+    img.src = 'https://qr.sepay.vn/img?' + q.toString();
+    const expired = document.createElement('div');
+    expired.className = 'qr-expired'; expired.innerHTML = 'Mã QR đã hết hạn.<br>Hãy tạo đơn mới.';
+    $('qrWrap').replaceChildren(img, expired);
+  } else {
+    setQrFallback('Chưa có thông tin ngân hàng. Vui lòng liên hệ hỗ trợ.');
+  }
+
+  const created = Number(data.created_at || Math.floor(Date.now() / 1000));
+  deadline = (created + CONFIG.EXPIRE_SECONDS) * 1000;
+  updateClock();
+
+  const status = Number(data.status);
+  if (isPaid(status)) paid();
+  else if (status === 2) cancelled();
+  else if (deadline <= Date.now()) expire();
+  else setStatus('', 'Đang chờ thanh toán');
+}
+
+function paid() {
+  stopAll(); $('qrWrap').classList.add('paid');
+  setStatus('paid', 'Thanh toán thành công');
+  const b = $('checkBtn'); b.disabled = true; b.textContent = 'Đã thanh toán';
+  $('barFill').style.transform = 'scaleX(0)';
+  $('countdown').textContent = '--:--';
+  showBack('Quay lại ZenTunnel');
+  toast('Đã nhận được thanh toán. Cảm ơn bạn!');
+}
+function cancelled() {
+  stopAll(); $('qrWrap').classList.add('dead');
+  setStatus('failed', 'Đơn hàng đã bị hủy');
+  $('checkBtn').hidden = true;
+  showBack('Quay lại ZenTunnel');
+}
+function expire() {
+  stopAll();
+  setStatus('failed', 'Đơn hàng đã hết thời gian thanh toán');
+  $('qrWrap').classList.add('expired');
+  const b = $('checkBtn'); b.disabled = true; b.textContent = 'Đơn hàng đã hết hạn';
+  showBack('Tạo đơn mới tại ZenTunnel');
+}
+function updateClock() {
+  const ms = Math.max(0, deadline - Date.now());
+  const s = Math.ceil(ms / 1000);
+  $('countdown').textContent = String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
+  const ratio = ms / (CONFIG.EXPIRE_SECONDS * 1000);
+  $('barFill').style.transform = 'scaleX(' + Math.min(1, ratio) + ')';
+  $('bar').className = 'bar' + (s <= 60 ? ' danger' : s <= 300 ? ' warn' : '');
+  if (s === 0 && order && !finished) expire();
+}
+
+async function checkStatus(manual = false) {
+  if (checking || !sessionId || finished) return;
+  checking = true;
+  const btn = $('checkBtn');
+  if (manual) { btn.disabled = true; btn.textContent = 'Đang kiểm tra…'; }
+  try {
+    const res = await api(CONFIG.STATUS_ENDPOINT + '?session_id=' + encodeURIComponent(sessionId));
+    const s = Number(res.data?.status);
+    pollDelay = CONFIG.POLL_MS;
+    if (isPaid(s)) paid();
+    else if (s === 2) cancelled();
+    else if (manual) toast('Chưa nhận được giao dịch. Ngân hàng có thể mất vài giây để cập nhật.');
+  } catch (e) {
+    pollDelay = Math.min(pollDelay * 2, CONFIG.POLL_MAX_MS);
+    if (manual) toast('Chưa kiểm tra được trạng thái: ' + e.message);
+  } finally {
+    checking = false;
+    if (manual && !finished) { btn.disabled = false; btn.textContent = 'Tôi đã chuyển khoản'; }
+  }
+}
+
+function schedulePoll() {
+  clearTimeout(pollTimer);
+  if (finished) return;
+  pollTimer = setTimeout(async () => {
+    if (!document.hidden) await checkStatus(false);
+    schedulePoll();
+  }, pollDelay);
+}
+
+async function init() {
+  hideError();
+  $('retryBtn').hidden = true;
+  if (!tradeNo || !sessionToken) {
+    showError('Thiếu mã phiên thanh toán. Vui lòng quay lại ZenTunnel và tạo lại yêu cầu thanh toán.', false);
+    $('tradeNo').textContent = tradeNo || 'Không có mã đơn';
+    $('amount').textContent = '—';
+    setQrFallback('Chưa có phiên thanh toán');
+    setStatus('failed', 'Chưa có phiên thanh toán');
+    $('checkBtn').hidden = true;
+    showBack('Quay lại ZenTunnel');
+    return;
+  }
+  try {
+    const res = await api(CONFIG.SESSION_ENDPOINT, { method: 'POST', body: JSON.stringify({ trade_no: tradeNo, session: sessionToken }) });
+    if (!res.data) throw new Error('Backend chưa trả về dữ liệu đơn hàng.');
+    sessionId = res.data.session_id || sessionToken;
+    renderOrder(res.data);
+    const st = Number(res.data.status);
+    if (!isPaid(st) && st !== 2 && !finished) {
+      finished = false;
+      schedulePoll();
+      clearInterval(ticker); ticker = setInterval(updateClock, 1000);
+    }
+  } catch (e) {
+    showError(e.message + ' — Nếu lỗi lặp lại, hãy kiểm tra API phiên thanh toán trong XBoard.', true);
+    setQrFallback('Không tải được đơn hàng');
+    $('amount').textContent = '—';
+    $('tradeNo').textContent = tradeNo;
+    setStatus('failed', 'Không tải được đơn hàng');
+  }
+}
+
+document.querySelectorAll('[data-copy]').forEach(btn => btn.addEventListener('click', async () => {
+  const src = $(btn.dataset.copy);
+  const value = src.dataset.value || src.textContent;
+  const label = btn.textContent;
+  try {
+    await navigator.clipboard.writeText(value);
+    btn.textContent = 'Đã chép'; btn.classList.add('done');
+    setTimeout(() => { btn.textContent = label; btn.classList.remove('done'); }, 1400);
+  } catch {
+    toast('Không chép được. Nội dung: ' + value);
+  }
+}));
+$('checkBtn').addEventListener('click', () => checkStatus(true));
+$('retryBtn').addEventListener('click', () => init());
+// Quay lại tab sau khi chuyển khoản trong app ngân hàng: kiểm tra ngay thay vì chờ lượt poll kế tiếp.
+document.addEventListener('visibilitychange', () => { if (!document.hidden && sessionId && !finished) { updateClock(); checkStatus(false); } });
+window.addEventListener('pagehide', stopAll);
+init();
+</script>
+</body>
+</html>
