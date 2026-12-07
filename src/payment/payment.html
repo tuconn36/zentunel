@@ -201,12 +201,18 @@ const CONFIG = {
 const $ = id => document.getElementById(id);
 const STORAGE_KEY = 'zentunel.payment.session';
 const params = new URLSearchParams(location.hash.slice(1));
-const incomingTradeNo = params.get('trade_no') || '';
+const queryParams = new URLSearchParams(location.search);
+const incomingTradeNo = queryParams.get('code') || params.get('trade_no') || '';
 const incomingSession = params.get('session') || '';
 if (location.hash) history.replaceState(null, '', location.pathname + location.search);
 let saved = null;
 try { saved = JSON.parse(sessionStorage.getItem(STORAGE_KEY) || 'null'); } catch {}
-if (incomingTradeNo || incomingSession) saved = incomingTradeNo && incomingSession ? { tradeNo: incomingTradeNo, sessionToken: incomingSession } : null;
+if (incomingTradeNo || incomingSession) {
+  const savedTradeNo = saved?.tradeNo || saved?.order?.trade_no || '';
+  saved = incomingTradeNo && incomingSession
+    ? { tradeNo: incomingTradeNo, sessionToken: incomingSession }
+    : incomingTradeNo && !incomingSession && incomingTradeNo === savedTradeNo ? saved : null;
+}
 const tradeNo = saved?.tradeNo || saved?.order?.trade_no || '';
 const sessionToken = saved?.sessionToken || '';
 function saveSession(value) { try { sessionStorage.setItem(STORAGE_KEY, JSON.stringify(value)); } catch {} }

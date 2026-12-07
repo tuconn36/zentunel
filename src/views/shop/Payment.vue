@@ -856,6 +856,9 @@ export default {
         if (response.type === 1 && typeof response.data === 'string') {
           const paymentUrl = new URL(response.data, window.location.href);
           if (!['http:', 'https:'].includes(paymentUrl.protocol)) throw new Error('Invalid payment URL');
+          if (paymentUrl.origin === 'https://zentunel.id.vn' && paymentUrl.pathname === '/payment.html') {
+            paymentUrl.searchParams.set('code', orderDetail.value.trade_no);
+          }
           window.location.href = paymentUrl.href;
         } else if (response.type === 0 && typeof response.data === 'string') {
           paymentQRCode.value = response.data;
