@@ -264,7 +264,7 @@ function setQrFallback(text) {
 
 function renderOrder(data) {
   order = data;
-  const memo = data.payment_code || '';
+  const memo = data.payment_code ? `SEVQR ${data.payment_code}` : '';
   const amountVnd = Number(data.total_amount);
   const validAmount = Number.isSafeInteger(amountVnd) && amountVnd > 0;
   $('tradeNo').textContent = data.trade_no || tradeNo;
