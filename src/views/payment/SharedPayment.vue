@@ -37,7 +37,7 @@
         <p v-else-if="expired" class="notice">Thời gian thanh toán trên trang đã hết. Trạng thái trên máy chủ vẫn có thể thay đổi.</p>
         <div class="status" role="status">{{ statusText(currentStatus) }}</div>
         <div class="timer"><div class="timer-top"><span>Thời gian dự kiến còn lại</span><strong>{{ clock }}</strong></div><div class="bar"><i :style="{ transform: `scaleX(${remaining / 1800})` }"></i></div></div>
-        <div class="actions"><button class="btn" :disabled="checking" @click="load(true)">Kiểm tra trạng thái</button><a v-if="standalone" class="btn ghost" :href="selection.type === 'order' ? '/#/payment?trade_no=' + encodeURIComponent(selection.code) : '/#/nap-tien'">Quay lại</a><router-link v-else class="btn ghost" :to="selection.type === 'order' ? { path: '/payment', query: { trade_no: selection.code } } : '/nap-tien'">Quay lại</router-link></div>
+        <div class="actions"><button class="btn" :disabled="checking" @click="load(true)">Kiểm tra trạng thái</button><a v-if="standalone" class="btn ghost" :href="selection.type === 'order' ? '/#/payment?trade_no=' + encodeURIComponent(selection.code) : '/payment.html'">Quay lại</a><router-link v-else class="btn ghost" :to="selection.type === 'order' ? { path: '/payment', query: { trade_no: selection.code } } : '/nap-tien'">Quay lại</router-link></div>
       </div></section>
     </main>
     <p class="footer">ZenTunnel Payment · Giao dịch được xác nhận tự động bởi hệ thống.</p>
