@@ -189,7 +189,7 @@ const fields = computed(() => [
   { key: 'owner', label: 'Chủ tài khoản', value: bankInfo.name },
   { key: 'account', label: 'Số tài khoản', value: bankInfo.acc, mono: true },
   { key: 'amount', label: 'Số tiền', value: amountText.value, copyValue: String(amount.value), mono: true },
-  { key: 'memo', label: 'Nội dung chuyển khoản', value: paymentCode.value || '', mono: true }
+  { key: 'memo', label: 'Nội dung chuyển khoản', value: paymentCode.value ? `SEVQR ${paymentCode.value}` : '', mono: true }
 ]);
 
 const stopPolling = () => {
@@ -273,7 +273,7 @@ const load = async () => {
       bank: bankInfo.bank,
       acc: bankInfo.acc,
       amount: amount.value,
-      des: order.value.trade_no
+      des: `SEVQR ${order.value.trade_no}`
     });
     state.value = 'pending';
     applyStatus(order.value.status);
