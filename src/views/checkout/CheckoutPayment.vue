@@ -267,14 +267,21 @@ const load = async () => {
   error.value = '';
   try {
     const res = await getOrderDetail(tradeNo);
-    if (!alive) return;
-    if (!order.value.id) throw new Error('Không tìm thấy ID đơn hàng');
-    qrUrl.value = buildSepayQr({
-      bank: bankInfo.bank,
-      acc: bankInfo.acc,
-      amount: amount.value,
-      des: `SEVQR ${order.value.trade_no}`
-    });
+		if (!alive) return;
+
+		order.value = res?.data || null;
+
+		if (!order.value?.id) {
+		  throw new Error('Không tìm thấy ID đơn hàng');
+		}
+
+		qrUrl.value = buildSepayQr({
+	  bank: bankInfo.bank,
+	  acc: bankInfo.acc,
+	  amount: amount.value,
+	  des: `SEVQR ${paymentCode.value}`
+		});
+
     state.value = 'pending';
     applyStatus(order.value.status);
     if (state.value === 'pending') startTimers();
