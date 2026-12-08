@@ -20,7 +20,13 @@
           <div class="info-row"><span>Ngân hàng</span><strong>{{ transferRecord.bank.bank }}</strong></div>
           <div class="info-row"><span>Chủ tài khoản</span><strong>{{ transferRecord.bank.name }}</strong></div>
           <div class="info-row"><span>Số tài khoản</span><strong>{{ transferRecord.bank.account }} <button class="copy" @click="copy(transferRecord.bank.account)">Chép</button></strong></div>
-          <div class="info-row"><span>Nội dung CK</span><strong>{{ transferRecord.payment_code }} <button class="copy" @click="copy(transferRecord.payment_code)">Chép</button></strong></div>
+          <div class="info-row">
+					  <span>Nội dung CK</span>
+					  <strong>
+				    {{ transferContent }}
+				    <button class="copy" @click="copy(transferContent)">Chép</button>
+					  </strong>
+					</div>
           <div class="info-row"><span>Số tiền</span><strong>{{ amount }} đ <button class="copy" @click="copy(transferAmount)">Chép</button></strong></div>
         </template>
         <div v-else-if="active && instruction?.type === 0" class="qr-stage"><div class="qr-wrap"><qrcode-vue :value="instruction.data" :size="240" /></div></div>
@@ -59,7 +65,11 @@ const currentStatus = computed(() => {
   const sessionStatus = parseStatus(paymentSession.value?.status);
   return [0, 1].includes(status) && sessionStatus !== null && sessionStatus !== 0 ? sessionStatus : status;
 });
-const transferRecord = computed(() => selection.value?.type === 'deposit' ? record.value : paymentSession.value);
+const transferContent = computed(() =>
+  transferRecord.value?.payment_code
+    ? `SEVQR ${transferRecord.value.payment_code}`
+    : ''
+);
 const remaining = computed(() => deadlineValue.value ? Math.max(0, Math.min(1800, Math.ceil((deadlineValue.value - now.value) / 1000))) : 0);
 const clock = computed(() => deadlineValue.value ? `${String(Math.floor(remaining.value / 60)).padStart(2, '0')}:${String(remaining.value % 60).padStart(2, '0')}` : '--:--');
 const expired = computed(() => !!deadlineValue.value && remaining.value === 0);
@@ -70,7 +80,13 @@ const transferAmount = computed(() => {
   return typeof value === 'number' || (typeof value === 'string' && /^\d+$/.test(value)) ? Number(value) : 0;
 });
 const bankReady = computed(() => !!transferRecord.value?.bank?.bank && transferRecord.value?.bank?.account && transferRecord.value?.payment_code && Number.isSafeInteger(transferAmount.value) && transferAmount.value > 0);
-const qrUrl = computed(() => 'https://qr.sepay.vn/img?' + new URLSearchParams({ bank: transferRecord.value.bank.bank, acc: transferRecord.value.bank.account, amount: String(transferAmount.value), des: transferRecord.value.payment_code, template: 'compact' }));
+const qrUrl = computed(() => 'https://qr.sepay.vn/img?' + new URLSearchParams({
+  bank: transferRecord.value.bank.bank,
+  acc: transferRecord.value.bank.account,
+  amount: String(transferAmount.value),
+  des: transferContent.value,
+  template: 'compact'
+}));
 async function copy(value) { if (!active.value || Date.now() >= deadlineValue.value) return; try { await navigator.clipboard.writeText(String(value)); } catch (_) { error.value = 'Không thể sao chép.'; } }
 function validSession(data, code) {
   const text = value => typeof value === 'string' && !!value.trim();
